@@ -12,3 +12,8 @@ replaced: inception 4317706 (with the review's locked 4x baseline), convergence 
 3. J on top + correctors, CelebA-32: SNR 4318133 dwell0.1 4318134 inception 4318135
 4. J on top, grey CIFAR K16: train 4318136 sample 4318137 inception 4318138
 5. FULL TREE CelebA-64: train 4318139 (5-day limit; about 3.5 days expected)
+A. TREE grey CIFAR K16: train 4320025 sample 4320026 corrector 4320027 inception 4320028 diagnostic 4320029 convergence 4320030
+C. TREE CelebA-32 with 4x J learning rate: train 4320031 sample 4320032 inception 4320033 convergence 4320034
+trainer test 4320044
+B. TREE CelebA-32, Krotov's variant (top unit without pixel couplings): train 4320050 sample 4320051 inception 4320052 diagnostic 4320053 convergence 4320054
+TREE CelebA-64 evaluation: sample 4328130, dwell 0.3 4328131, inception 4328132 / 4328133, diagnostic 4328134, convergence 4328135

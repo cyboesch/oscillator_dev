@@ -13,7 +13,9 @@ trained together from the start. What the edits do:
     chunks of 512; 128 above 32x32);
  5. the tables J, J2, J3 ride on the trainer's mechanism for the label parameters of --cond (created as zeros when
     their patch set switches on, saved in every slice file, taken up on a resume, stacked into hidden_history.npz);
- 6. their learning rate: the patch units' bias rate (per patch) x --tree-lr-scale.
+ 6. their learning rate: the patch units' bias rate (per patch) x --tree-lr-scale;
+ 7. --tree-top-only (Krotov's variant): W = Q = 0 for the global unit and never trained; J of the first patch set
+    starts from the co-occurrence of image clusters and patch clusters (tree_model.cooccurrence_J).
 --init-from / --init-slices work with --tree (the linked slices carry J; used to re-train late slices with more steps).
 Without --tree the trainer runs the locked code path (checked by a short run against train_latent.py).
 
@@ -49,7 +51,14 @@ import tree_model as tm  # noqa: E402  (--tree)
                          "hidden units still summed exactly; needs the locked recipe's model (--hidden potts --quad "
                          "--local --patch ...) and exact statistics")
     ap.add_argument("--tree-lr-scale", type=float, default=1.0,
-                    help="--tree: factor on J's learning rate (the patch units' bias rate)")'''),
+                    help="--tree: factor on J's learning rate (the patch units' bias rate)")
+    ap.add_argument("--tree-top-only", action="store_true",
+                    help="--tree, Krotov's variant: the global unit has no pixel couplings (W = Q = 0, never trained); "
+                         "it sees the image only through the patch states. J of the first patch set starts from the "
+                         "co-occurrence of image clusters and patch clusters (tree_model.cooccurrence_J), so that the "
+                         "global states differ")
+    ap.add_argument("--tree-j-init-scale", type=float, default=1.0,
+                    help="--tree-top-only: factor on that start of J")'''),
     # 3. guard and config
     ('''    if args.cond:                                # --cond only: other configs as before
         config["cond"] = int(args.cond)''',
@@ -63,6 +72,9 @@ import tree_model as tm  # noqa: E402  (--tree)
                              "--hidden-fixed / --split-dead / --cond")
         config["tree"] = True
         config["tree_lr_scale"] = float(args.tree_lr_scale)
+        if args.tree_top_only:
+            config["tree_top_only"] = True
+            config["tree_j_init_scale"] = float(args.tree_j_init_scale)
         config["tree_model_sha256"] = lm.sha256_file(os.path.abspath(tm.__file__))
     if args.cond:                                # --cond only: other configs as before
         config["cond"] = int(args.cond)'''),
@@ -88,7 +100,22 @@ import tree_model as tm  # noqa: E402  (--tree)
         for x in xsets:
             cond_shapes[tm.J_KEYS[x["n"] - 1]] = (x["geom"].P, K, x["spec"][2])
         ckeys = ckeys + tuple(kj for kj in tm.J_KEYS if kj in cond_shapes)
+    tree_J0 = None
+    if args.tree and args.tree_top_only:         # Krotov's variant: no pixel couplings of the global unit; J's start
+        tree_J0, tree_b0, tree_mi, tree_sizes = tm.cooccurrence_J(
+            np.asarray(data), geom, clus["C"], K, lm.TEMP, km_seed, scale=args.tree_j_init_scale,
+            kmeans_fn=lm.kmeans_jax if args.ref_kmeans == "gpu" else None)
+        if done == 0:
+            params = dict(params, W=jnp.zeros_like(params["W"]), Q=jnp.zeros_like(params["Q"]), b=jnp.asarray(tree_b0))
+        log(logf, f"--tree-top-only: W = Q = 0 for the global unit (not trained); J of the first patch set starts from "
+                  f"the co-occurrence of {K} image clusters (k-means seed {km_seed}, sizes {int(tree_sizes.min())}-"
+                  f"{int(tree_sizes.max())}) and the patch clusters: mutual information {tree_mi:.3f} nats per patch, "
+                  f"rms J / T {float(np.sqrt(np.mean(tree_J0 ** 2))) / lm.TEMP:.3f} (scale {args.tree_j_init_scale:g})")
 '''),
+    ('''            elif g not in params:
+                params[g] = jnp.zeros(cond_shapes[g])''',
+     '''            elif g not in params:
+                params[g] = jnp.asarray(tree_J0) if (g == "J" and tree_J0 is not None) else jnp.zeros(cond_shapes[g])'''),
     ('''            if g in lm.COND_PATCH_KEYS and lm.PATCH_SETS[lm.COND_PATCH_KEYS.index(g)][0] not in params:
                 continue
             if prev is not None and g in prev.files:''',
@@ -103,6 +130,10 @@ import tree_model as tm  # noqa: E402  (--tree)
      '''        for (_, kb_t, _), kj in zip(lm.PATCH_SETS, tm.J_KEYS):   # --tree: J at its patch units' bias rate (per patch)
             if kj in params:
                 lrs[kj] = jnp.asarray(lrs[kb_t])[:, :, None] * args.tree_lr_scale
+        if args.tree_top_only:                   # Krotov's variant: the global unit's pixel couplings stay zero
+            lrs["W"] = 0.0
+            if "Q" in lrs:
+                lrs["Q"] = 0.0
         lrs = {g: v * args.lr_scale for g, v in lrs.items()}
         return lrs, train_hidden'''),
 ]

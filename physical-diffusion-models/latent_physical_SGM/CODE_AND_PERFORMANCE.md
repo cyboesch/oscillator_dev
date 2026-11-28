@@ -6958,3 +6958,40 @@ code read-only, writes only to its own `out/`; nothing here was changed for it).
   / 4318138); (3) the seed-1 J-on-top model sampled with the SNR corrector (4318133) and dwell 0.1 (4318134),
   Inception 4318135; (5) **full tree training on CelebA-64: 4318139** (about 3.5 days; to be stopped if the CelebA-32
   tree result says so). Table in the tree folder's README.
+
+### Tree and grey CIFAR: results of the night 2026-11-25/26 (all tables in the tree folder's README, "RESULTS 2026-11-26")
+
+- **The tree trained jointly on CelebA-32: 20.20 -> 18.28 (0.27)** (training 4317684, 13.6 h; sampling 4317685;
+  Inception 4317686; FID_inf 16.49 -> 14.59). J trained on top gave 19.15. Coordination, % of real, locked -> tree:
+  global <-> patch 68 / 77 -> 87 / 95; 8x8 patches 16 px apart 32 -> 58; mirror images 42 -> 62. Same faces as the
+  locked model for the same start and noise (gallery 4320013), details changed.
+- **Convergence of the tree (4317703):** late slices as unconverged as in the locked run; J still growing at the end
+  (rms J / T 15 at t = 0, +8-18% per slice). Continuation with 4 x late steps 4317700 running (slice 87 at 10:50).
+- **J on top is reproducible and additive (Inception 4318132, 4318135):** seed 2 20.25 -> 18.83; the 4x-late-steps
+  model 19.47 -> 18.60; with the SNR corrector 19.95 -> 18.66; with dwell 0.1 20.55 -> 19.50.
+- **CelebA-64, J on top: no gain** (43.15 -> 42.67 (0.49), Inception 4318126; distant pairs 19 -> 32% of real against
+  81% with dwell 0.3). The jointly trained 64x64 tree 4318139 is at slice 57 after 13 h (until about 11-28).
+- **Grey CIFAR-10 (4317518, 4318054, 4318138):** K16 79.63 / corrector 71.19; K784 77.45 / 69.05; 4 x late steps:
+  K16 77.95 / 70.40, K784 76.55 / 68.43; **K16 + J on top 74.28** (-5.4). Floor 13.74.
+- **Submitted 2026-11-26 11:10 (the user's go):** (A) tree trained jointly on grey CIFAR K16: training 4320025,
+  sampling 4320026 + SNR corrector 4320027, Inception 4320028, diagnostic 4320029, convergence 4320030; (B) Krotov's
+  variant on CelebA-32, the top unit without pixel couplings (W = Q = 0, J started from the co-occurrence of image
+  clusters and patch clusters so that the global states differ; `--tree-top-only`, trainer test 4320044): training
+  4320050, sampling 4320051, Inception 4320052, diagnostic 4320053, convergence 4320054; (C) the CelebA-32 tree with
+  4 x J's learning rate: training 4320031, sampling 4320032, Inception 4320033, convergence 4320034. Each training
+  about 14 h once it has a GPU.
+
+### Tree: results of 2026-11-27 (tables in the tree folder's README, "RESULTS 2026-11-27")
+
+- **CelebA-32, 2 x 2 (Inception 4317706):** locked 20.20 / with 4 x steps in slices 85-99 19.47; tree 18.28 / with
+  4 x late steps **17.72 (0.20)** (FID_inf 14.16). The gains add.
+- **4 x J's learning rate (4320033): 18.78**, worse than 18.28; J doubles, the loss does not move: J is not
+  learning-rate limited.
+- **Krotov's variant, top unit without pixel couplings (4320052): 19.01** (tree 18.28, locked 20.20); coordination
+  almost as good as the tree's. The global unit's pixel templates are worth about 0.7 FID once J exists.
+- **Convergence with 4 x late steps (4328119):** last-check change at t = 0 from -36 to -4; much closer, and the
+  loss at t = 0 is 4,200 lower.
+- **Grey CIFAR-10 tree, K16 (4320028):** 79.63 -> 73.17; with the SNR corrector 71.19 -> **66.00**. Distant-patch
+  coordination 4% -> 63% of real. Images: the same layouts, still no objects (gallery 4328136).
+- **CelebA-64 tree 4318139:** at slice 98 of 99 on 11-28 10:27; evaluation queued (samples 4328130, dwell 0.3
+  4328131, Inception 4328132 / 4328133, diagnostic 4328134, convergence 4328135).

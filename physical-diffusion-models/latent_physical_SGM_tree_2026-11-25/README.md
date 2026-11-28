@@ -257,3 +257,146 @@ All J-on-top runs: lr 5e-5, 2000 steps per slice, 2000 samples + quench 1 with `
 Mirrors of runs from the review folder are written below this folder's `out/` (the review folder is only read).
 At 21:11 all first-stage jobs had started cleanly (CelebA-64 J training about 70 s per slice with one patch set;
 the corrector sampler passed the J = 0 drift check); 4318139 was waiting for a GPU.
+
+## RESULTS 2026-11-26 (overnight)
+
+### The tree trained jointly on CelebA-32: 20.20 -> 18.28
+
+Training 4317684 (13.6 h), 2000 samples + quench 1 (4317685; J = 0 drift check passed), Inception 4317686.
+
+| CelebA-32, exact, seed 1, n = 2000, quench 1 | Inception FID (sd) | FID test | FID_inf | KID x1e3 |
+|---|---|---|---|---|
+| locked (no J) | 20.20 (0.34) | 19.59 | 16.49 | 12.39 |
+| locked + J trained on top | 19.15 (0.30) | 18.54 | 15.46 | 11.75 |
+| **tree trained jointly** | **18.28** (0.27) | 17.73 | 14.59 | 11.12 |
+
+Coordination diagnostic (4317687), t = 0, % of real: locked -> tree: global <-> 16x16 patch 68 -> 87; global <-> 8x8
+patch 77 -> 95; 8x8 touching 88 -> 100; 8x8 16 px apart 32 -> 58; mirror-image 8x8 42 -> 62; non-overlapping 16x16
+about 0 -> 12-23.
+
+Validation loss against the locked run at the same slices (same validation samples): -18 (slice 40), -56 (60), -76
+(80), -210 (99): three to four times the gain of J trained on top.
+
+Gallery (job 4320013; looked at): `out/galleries/2026-11-26_celeba32_K16-64-states_exact_locked-vs-J-trained-on-top-vs-tree-trained-jointly_SDE_quench1_noise-start`.
+With the same start and noise the jointly trained tree draws the same faces as the locked model (same seed and
+start of training; J acts as a correction), with small changes of detail; no new kind of image. (The gallery's
+legend says the tree "draws other faces": that was my expectation and is wrong.)
+
+Convergence (report 4317703): as for the locked run, converged for t > 2.5, not for t < 0.6 (last-third change -13
+at t = 0.46, -41 at 0.25, -126 at 0.1, -474 at 0). **J itself is still growing at the end**: rms J / T 0.7 (t = 4),
+2.9 (t = 3), 5.6 (t = 2), 8.1 (t = 1), 15.3 (t = 0) for the 16x16 set, 9.8 for the 8x8 set, changing by 8-18% from
+slice to slice all the way. The continuation with 4 x the steps in slices 85-99 (4317700) was at slice 87 at 10:50.
+
+### J trained on top: second seed, better-converged model, with correctors (CelebA-32; Inception 4318132, 4318135)
+
+| base model | without J | + J on top | gain |
+|---|---|---|---|
+| locked, seed 1 | 20.20 (0.34) | 19.15 (0.30) | -1.05 |
+| locked, seed 2 | 20.25 (0.21) | 18.83 (0.20) | -1.42 |
+| 4 x steps in slices 85-99 (seed 1) | 19.47 (0.30) | 18.60 (0.19) | -0.87 |
+
+| sampler (seed 1) | without J | + J on top |
+|---|---|---|
+| SDE + quench 1 | 20.20 | 19.15 |
+| SNR corrector 2:0.16 + quench 1 | 19.95 (0.22) | **18.66** (0.17) |
+| dwell 0.1 + quench 1 | 20.55 (0.36) | 19.50 (0.22) |
+
+- The gain of J is reproducible (two seeds) and adds to better late-slice convergence and to the SNR corrector.
+- The dwell still costs on CelebA-32, with or without J.
+
+### J trained on top of the locked CelebA-64 model: no gain (Inception 4318126)
+
+| CelebA-64 | FID (sd) | FID_inf |
+|---|---|---|
+| locked, SDE + quench 1 | 43.15 (0.48) | 39.93 |
+| locked + J on top | 42.67 (0.49) | 40.18 |
+| locked, SNR corrector | 38.16 (0.44) | 35.34 |
+| locked, dwell 0.3 | 36.46 (0.26) | 33.74 |
+
+Diagnostic (4318127), % of real, locked -> + J: global <-> 32x32 patch 81 -> 78; global <-> 16x16 patch 79 -> 79;
+16x16 touching 74 -> 83; 16x16 32 px apart 19 -> 32; mirror-image 16x16 25 -> 36 (dwell 0.3: 81 / 65). Held-out
+loss gains -7 to -45 per slice, 85 of 90 slices significant. So at 64x64 a J added afterwards moves the distant
+pairs a little and the FID not at all; the dwell does far more there. Whether the jointly trained tree does better
+is what 4318139 tests (at slice 57 after 13 h; about 1 h per slice from here: until about Saturday 11-28 morning).
+
+### Grey CIFAR-10 (Inception 4317518, 4318054, 4318138; floor 13.74)
+
+| model | SDE + quench 1 | SNR corrector + quench 1 |
+|---|---|---|
+| K16 | 79.63 (0.99) | 71.19 (0.65) |
+| K784 | 77.45 (0.56) | **69.05** (0.67) |
+| K16, 4 x steps in slices 85-99 | 77.95 (0.81) | 70.40 (0.79) |
+| K784, 4 x steps in slices 85-99 | 76.55 (0.77) | 68.43 (0.58) |
+| K16 + J trained on top | 74.28 (0.58) | - |
+
+- A large global unit helps little (-2), better late convergence -1 to -2, the coupling J -5.4 (the largest single
+  effect, with everything else frozen), the corrector -8.
+
+### Submitted 2026-11-26 11:10 (the user: "train the tree jointly on grey cifar first and yes do 2 and 3 as well")
+
+| run | training | sampling | Inception | diagnostic | convergence report |
+|---|---|---|---|---|---|
+| A. tree trained jointly on grey CIFAR-10, K16 (`cifar32g_..._mixst_tree_patch16s4S64on10+patch8s2S64on55_seed1`) | 4320025 | 4320026, SNR corrector 4320027 | 4320028 | 4320029 | 4320030 |
+| B. Krotov's variant on CelebA-32: the top unit without pixel couplings (`..._mixst_tree-top-unit-without-pixel-couplings_...`) | 4320050 | 4320051 | 4320052 | 4320053 | 4320054 |
+| C. the CelebA-32 tree with 4 x J's learning rate (`..._mixst_tree-J-lr4x_...`, `--tree-lr-scale 4`) | 4320031 | 4320032 | 4320033 | | 4320034 |
+
+**Krotov's variant (`--tree-top-only`, edit 7 of `make_train_tree.py`):** W = Q = 0 for the global unit and never
+trained, so it sees the image only through the patch states. Start: with no pixel couplings and J = 0 all global
+states would be identical and stay so; so J of the first patch set starts from the co-occurrence of image clusters
+and patch clusters (`tree_model.cooccurrence_J`): the training images are clustered into K = 16 groups (k-means on
+whole images), every patch vector goes to the nearest of its unit's start templates, and
+J_p[g, s] = T x clip(log [P(g, s) / (P(g) P(s))], -4, 4); the global biases start at T log P(g). J of the second
+patch set starts at zero (the states already differ by then). Until the first patch set switches on (slices 0-9)
+the global unit does nothing. Trainer test 4320044 (toy): W = Q = 0 in every slice, J differs between the global
+states from the switch-on, validation finite; all earlier checks still pass.
+
+## RESULTS 2026-11-27 (read 11-28)
+
+### CelebA-32: the 2 x 2 of tree and late-slice convergence, and the variants (Inception 4317706, 4320033, 4320052)
+
+| CelebA-32, exact, seed 1, n = 2000, quench 1 | paper steps | 4 x steps in slices 85-99 |
+|---|---|---|
+| locked | 20.20 (0.34) | 19.47 (0.22) |
+| tree trained jointly | 18.28 (0.22) | **17.72** (0.20) |
+
+FID_inf: 16.49 / 15.93 / 14.76 / 14.16. The two gains add: tree -1.9 (-1.75 on the better-converged models),
+late steps -0.7 (-0.56 on the tree).
+
+| tree variant (paper steps) | FID (sd) | FID_inf |
+|---|---|---|
+| tree (global unit with pixel couplings + J) | 18.28 (0.27) | 14.59 |
+| tree, 4 x J's learning rate | 18.78 (0.23) | 15.27 |
+| **Krotov's variant: top unit without pixel couplings** | 19.01 (0.26) | 15.49 |
+
+- **4 x J's learning rate is worse** (+0.5): J doubles (rms J / T 33 / 26 at t = 0 against 15 / 10) and the validation
+  loss is the same within a few units (-55019 against -54958 at t = 0). J is not held back by its learning rate;
+  its steady growth is what the optimum does as the noise falls, plus noise.
+- **Krotov's variant: 19.01**, between the locked model (20.20) and the tree with pixel couplings (18.28). The top
+  unit alone, seeing only patch states, recovers most of the tree's gain: coordination (4320053, % of real) global <->
+  patch 84 / 91 (tree 87 / 95, locked 68 / 77); 8x8 16 px apart 54 (58, 32); mirror 59 (63, 42). Its validation loss
+  is within 30 of the tree's at every slice shown. So the pixel templates of the global unit are worth about 0.7 FID
+  once J exists; without J and without them the model would have no global unit at all.
+- **Convergence with 4 x late steps (report 4328119):** the last 800 steps now change the loss by -4 at t = 0 (was
+  -36), -3 at t = 0.05 (was -16): close to converged at the end, though the loss still fell by 313 over the last third
+  (41,000 steps) at t = 0. The better-converged slices are much lower (t = 0: -54,748 -> -58,947 locked, -54,958 ->
+  -59,198 tree).
+
+### Grey CIFAR-10, the tree trained jointly (Inception 4320028; floor 13.74)
+
+| K16 | SDE + quench 1 | SNR corrector + quench 1 |
+|---|---|---|
+| locked | 79.63 (0.99) | 71.19 (0.65) |
+| + J trained on top | 74.28 (0.74) | - |
+| **tree trained jointly** | 73.17 (0.68) | **66.00** (1.11) |
+
+Coordination (4320029), % of real, locked -> J on top -> tree: global <-> patch 73 / 65 -> 86 / 87 -> 86 / 91; 8x8
+16 px apart 4 -> 46 -> 63; mirror-image 8x8 16 -> 45 -> 55; non-overlapping 16x16 0 -> 27 -> 34. The locked CIFAR
+model coordinated distant patches hardly at all; the tree repairs most of it. Gallery (job 4328136, looked at):
+`out/galleries/2026-11-28_cifar10-grey_K16-64-states_exact_locked-vs-tree-trained-jointly_SDE-quench1-and-SNR-corrector-quench1_noise-start`:
+the same layouts as the locked model image by image, still blobs and silhouettes without recognisable objects. The
+-6.5 / -5.2 FID is not a visible change of kind.
+
+### CelebA-64 tree (4318139)
+
+At slice 98 of 99 on 11-28 10:27 after 2 days 13 h. Queued behind it: 2000 samples + quench 1 (4328130), the same
+with dwell 0.3 (4328131), Inception 4328132 / 4328133, diagnostic 4328134, convergence 4328135.

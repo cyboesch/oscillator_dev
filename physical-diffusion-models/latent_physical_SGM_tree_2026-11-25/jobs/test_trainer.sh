@@ -13,6 +13,7 @@
 # Test of train_tree.py on the 8x8 toy problem (2026-11-25), CPU. Submit from latent_physical_SGM_tree_2026-11-25/.
 #  A. without --tree it gives the locked trainer's slices bit for bit (4 slices, two patch sets switched on at 1 and 2);
 #  B. with --tree: J is zero before its set's switch-on and trained after, the validation loss is finite;
+#  E. --tree-top-only: W = Q = 0 in every slice, J starts different for the global states at the switch-on;
 #  D. --init-from / --init-slices continue a tree run's slices with other step counts (J carried over);
 #  C. with the last slice file removed, the same call resumes from the saved J and reproduces that slice.
 # Everything is written below out/test_trainer_<job>/ of this folder.
@@ -34,6 +35,8 @@ cp ${HO}/slices/slice_003.npz ${HO}/slice_003_first.npz && rm -f ${HO}/slices/sl
 ${B} ${D}/train_tree.py --name tree ${C} --tree --max-slices 4 2>&1 | grep -E "^slice|resum|Error|error|Traceback" | cut -c1-260 || rc=1
 echo "== D --init-from tree --init-slices 3 with 4 x the steps in slice 3"
 ${B} ${D}/train_tree.py --name tree_4x ${C/--steps-scale 0.02/--steps-scale 0.08} --tree --max-slices 4 --init-from tree --init-slices 3 2>&1 | grep -E "^slice|resum|init|Error|error|Traceback" | cut -c1-260 || rc=1
+echo "== E --tree --tree-top-only (Krotov's variant)"
+${B} ${D}/train_tree.py --name top ${C} --tree --tree-top-only --max-slices 4 2>&1 | grep -E "^slice|tree-top-only|Error|error|Traceback" | cut -c1-330 || rc=1
 ${B} -c "
 import numpy as np, json, os
 O = '${O}'
@@ -56,6 +59,11 @@ print(f'   slice 3 validation loss: locked {a[\"val_per_sample\"].mean():.3f}, t
 a2, b2 = np.load(f'{O}/tree/slices/slice_002.npz'), np.load(f'{O}/tree_4x/slices/slice_002.npz'); b3 = np.load(f'{O}/tree_4x/slices/slice_003.npz'); r3 = json.loads(str(b3['record']))
 okd = np.array_equal(a2['J'], b2['J']) and np.abs(b3['J']).max() > 0 and np.isfinite(b3['val_per_sample']).all() and r3.get('n_steps', r3.get('steps', 0)) != 232
 print(f'D. --init-from with --tree: slices 0-2 are the source run\'s (J equal), slice 3 trained with {r3.get(\"n_steps\", r3.get(\"steps\", \"?\"))} steps (232 before), J rms/T {np.sqrt((b3[\"J\"]**2).mean())/0.02:.3f}, val {b3[\"val_per_sample\"].mean():.3f} against {r[\"val_per_sample\"].mean():.3f} with 1 x: {\"PASS\" if okd else \"FAIL\"}'); bad += not okd
+for k in range(4):
+    z = np.load(f'{O}/top/slices/slice_{k:03d}.npz'); J = z['J']
+    spread = float(np.abs(J - J.mean(axis=1, keepdims=True)).max()) / 0.02
+    oke = np.abs(z['W']).max() == 0 and np.abs(z['Q']).max() == 0 and np.isfinite(z['val_per_sample']).all() and (spread > 0) == (k >= 1)
+    print(f'E. top-only slice {k}: |W| max {np.abs(z[\"W\"]).max():.1e}, |Q| max {np.abs(z[\"Q\"]).max():.1e}, J rms/T {np.sqrt((J**2).mean())/0.02:.3f}, largest difference between global states in J {spread:.3f} T, b {np.round(z[\"b\"]/0.02, 2).tolist()}, val {z[\"val_per_sample\"].mean():.3f}: {\"PASS\" if oke else \"FAIL\"}'); bad += not oke
 c = json.load(open(f'{O}/tree/config.json')); print('   config:', {k: c[k] for k in ('tree', 'tree_lr_scale')}, 'copy has tree key:', 'tree' in json.load(open(f'{O}/copy/config.json')))
 print('test_trainer:', 'ALL PASSED' if not bad else f'{bad} FAILED')
 raise SystemExit(1 if bad else 0)

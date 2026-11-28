@@ -30,7 +30,7 @@ T = lm.TEMP
 def find(run):
     for root in ("", lm.OUT_ROOT, os.path.join(HERE, "out")):
         p = os.path.join(root, run)
-        if os.path.isdir(os.path.join(p, "slices")):
+        if os.path.isdir(os.path.join(p, "slices")) or os.path.isdir(os.path.join(p, "val_curves")):
             return p
     raise SystemExit(f"run {run} not found")
 

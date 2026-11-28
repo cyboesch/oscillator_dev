@@ -192,6 +192,13 @@ def parse():
                          "--local --patch ...) and exact statistics")
     ap.add_argument("--tree-lr-scale", type=float, default=1.0,
                     help="--tree: factor on J's learning rate (the patch units' bias rate)")
+    ap.add_argument("--tree-top-only", action="store_true",
+                    help="--tree, Krotov's variant: the global unit has no pixel couplings (W = Q = 0, never trained); "
+                         "it sees the image only through the patch states. J of the first patch set starts from the "
+                         "co-occurrence of image clusters and patch clusters (tree_model.cooccurrence_J), so that the "
+                         "global states differ")
+    ap.add_argument("--tree-j-init-scale", type=float, default=1.0,
+                    help="--tree-top-only: factor on that start of J")
     ap.add_argument("--problem", default="mnist28",
                     help="mnist28, mnist14, gauss2_8, or a digit subset mnist28_d<digits> / mnist14_d<digits> "
                          "(e.g. mnist14_d14; data from make_digit_data.py)")
@@ -1399,6 +1406,9 @@ def main():
                              "--hidden-fixed / --split-dead / --cond")
         config["tree"] = True
         config["tree_lr_scale"] = float(args.tree_lr_scale)
+        if args.tree_top_only:
+            config["tree_top_only"] = True
+            config["tree_j_init_scale"] = float(args.tree_j_init_scale)
         config["tree_model_sha256"] = lm.sha256_file(os.path.abspath(tm.__file__))
     if args.cond:                                # --cond only: other configs as before
         config["cond"] = int(args.cond)
@@ -2106,6 +2116,17 @@ def main():
         for x in xsets:
             cond_shapes[tm.J_KEYS[x["n"] - 1]] = (x["geom"].P, K, x["spec"][2])
         ckeys = ckeys + tuple(kj for kj in tm.J_KEYS if kj in cond_shapes)
+    tree_J0 = None
+    if args.tree and args.tree_top_only:         # Krotov's variant: no pixel couplings of the global unit; J's start
+        tree_J0, tree_b0, tree_mi, tree_sizes = tm.cooccurrence_J(
+            np.asarray(data), geom, clus["C"], K, lm.TEMP, km_seed, scale=args.tree_j_init_scale,
+            kmeans_fn=lm.kmeans_jax if args.ref_kmeans == "gpu" else None)
+        if done == 0:
+            params = dict(params, W=jnp.zeros_like(params["W"]), Q=jnp.zeros_like(params["Q"]), b=jnp.asarray(tree_b0))
+        log(logf, f"--tree-top-only: W = Q = 0 for the global unit (not trained); J of the first patch set starts from "
+                  f"the co-occurrence of {K} image clusters (k-means seed {km_seed}, sizes {int(tree_sizes.min())}-"
+                  f"{int(tree_sizes.max())}) and the patch clusters: mutual information {tree_mi:.3f} nats per patch, "
+                  f"rms J / T {float(np.sqrt(np.mean(tree_J0 ** 2))) / lm.TEMP:.3f} (scale {args.tree_j_init_scale:g})")
 
     def with_cond(params, prev=None):
         """params plus the label parameters that apply now (a patch set's only together with its units)."""
@@ -2123,7 +2144,7 @@ def main():
                                        f"{cond_shapes[g]}")
                 params[g] = jnp.asarray(prev[g])
             elif g not in params:
-                params[g] = jnp.zeros(cond_shapes[g])
+                params[g] = jnp.asarray(tree_J0) if (g == "J" and tree_J0 is not None) else jnp.zeros(cond_shapes[g])
         return params
 
     params = with_cond(params, prev if done > 0 else None)
@@ -2172,6 +2193,10 @@ def main():
         for (_, kb_t, _), kj in zip(lm.PATCH_SETS, tm.J_KEYS):   # --tree: J at its patch units' bias rate (per patch)
             if kj in params:
                 lrs[kj] = jnp.asarray(lrs[kb_t])[:, :, None] * args.tree_lr_scale
+        if args.tree_top_only:                   # Krotov's variant: the global unit's pixel couplings stay zero
+            lrs["W"] = 0.0
+            if "Q" in lrs:
+                lrs["Q"] = 0.0
         lrs = {g: v * args.lr_scale for g, v in lrs.items()}
         return lrs, train_hidden
 

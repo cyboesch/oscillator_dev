@@ -239,3 +239,35 @@ def hidden_posteriors(params, X, T):
             geom = lm.patch_geometry(X.shape[1], Wp.shape[0], Wp.shape[2])
             qs.append(jax.nn.softmax(_patch_fields(Wp, params.get(kq), params[kb], geom.unfold(X)) / T, axis=-1))
     return jax.nn.softmax(A / T, axis=1), qs
+
+
+def cooccurrence_J(data, geom, centres, K, T, seed, scale=1.0, clip=4.0, alpha=1.0, kmeans_fn=None):
+    """A start for J that tells the global states apart without pixel couplings (Krotov's variant: the top unit sees
+    only the patch states; with W = Q = 0 and J = 0 all global states would be identical and stay so).
+    The training images are clustered into K groups (k-means on the whole image, seed `seed`) and every patch vector is
+    assigned to the nearest of its patch unit's S start templates (`centres` (P, S, d): the k-means centres from which
+    the patch units start, so state s of unit p is cluster s). Then
+        J_p[g, s] = scale * T * clip(log [P(g, s) / (P(g) P(s))], -clip, clip)
+    (the co-occurrence of image cluster g and patch cluster s; alpha pseudo-counts spread over the table), and the
+    global unit's biases b_g = T log P(g) (centred). Returns J (P, K, S), b (K,), the mean mutual information per
+    patch (nats) and the cluster sizes."""
+    import numpy as np
+    X = np.asarray(data, dtype=np.float64)
+    n = X.shape[0]
+    km = lm.kmeans if kmeans_fn is None else kmeans_fn
+    _, ag = km(X, K, seed)
+    ag = np.asarray(ag)
+    C = np.asarray(centres, dtype=np.float64)
+    P, S, _ = C.shape
+    J, mi = np.zeros((P, K, S)), []
+    for p in range(P):
+        Xp = X[:, geom.idx[p]]
+        d2 = np.sum(Xp * Xp, axis=1)[:, None] - 2.0 * Xp @ C[p].T + np.sum(C[p] * C[p], axis=1)[None, :]
+        a = np.argmin(d2, axis=1)
+        Pj = (np.bincount(ag * S + a, minlength=K * S).reshape(K, S) + alpha / (K * S)) / (n + alpha)
+        L = np.log(Pj) - np.log(Pj.sum(1, keepdims=True)) - np.log(Pj.sum(0, keepdims=True))
+        mi.append(float(np.sum(Pj * L)))
+        J[p] = scale * T * np.clip(L, -clip, clip)
+    pg = np.maximum(np.bincount(ag, minlength=K), 1) / n
+    b = T * np.log(pg)
+    return J, b - b @ pg, float(np.mean(mi)), np.bincount(ag, minlength=K)
