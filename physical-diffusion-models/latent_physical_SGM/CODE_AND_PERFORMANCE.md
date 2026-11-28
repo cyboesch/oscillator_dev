@@ -6995,3 +6995,62 @@ code read-only, writes only to its own `out/`; nothing here was changed for it).
   coordination 4% -> 63% of real. Images: the same layouts, still no objects (gallery 4328136).
 - **CelebA-64 tree 4318139:** at slice 98 of 99 on 11-28 10:27; evaluation queued (samples 4328130, dwell 0.3
   4328131, Inception 4328132 / 4328133, diagnostic 4328134, convergence 4328135).
+
+### Grey CIFAR-10, old architecture: capacity scan (submitted 2026-11-28 11:15)
+
+The user: "more cifar jobs with the old architecture but add significantly more local and global patches ... as high
+as we can go". No tree; the locked recipe with more patch states, a third patch set, a large global unit. Exact,
+seed 1, the paper's steps; SDE + quench 1 and SNR corrector + quench 1 (n = 2000). Reference: K16 with 64 states 79.63
+/ corrector 71.19; K784 77.45 / 69.05.
+
+| run (`cifar32g_K.._..._patch16s4S<S>on10+patch8s2S<S>on55[...]_seed1`) | pipeline | corrector | numbers per slice (patch couplings) |
+|---|---|---|---|
+| K16, 128 states in both patch sets | 4328226 | 4328227 | 4.4 M |
+| K16, 256 states | 4328228 | 4328229 | 8.8 M |
+| K16, 512 states (history in float32 for sampling) | 4328230 | 4328231 | 17.6 M |
+| K16, 1024 states (stretch; history in float32) | 4328232 | 4328233 | 35 M |
+| K16, 256 states + a third set 4x4 every 2 px, 64 states (from slice 55) | 4328234 | 4328235 | 9.0 M |
+| K784, 256 states | 4328236 | 4328237 | 8.8 M + 1.6 M global |
+
+Inception: early (128, 256) 4328241; middle (512, 256 + 4x4, K784 + 256) 4328242; all 4328238 (script scratchpad
+`eval_cifar_capacity.sh`). Disk: the six runs need about 140 GB (slice files + history; 1010 GB free at the start).
+Expectation (mine): more patch states help (CelebA-32: 64 -> 128 states gave 20.20 -> 18.88) with diminishing
+returns; no objects, since every patch dictionary is still bound to its position.
+- **Added 2026-11-28 11:30 (the user: "what about even higher K with still 256 states?"):** K3072 + 256 states:
+  pipeline 4328264, corrector 4328265; K6144 + 256 states: pipeline 4328266, corrector 4328267 (history in float32 and
+  chunk 100 for sampling); Inception 4328268. Global couplings 6.3 M / 12.6 M numbers per slice on top of 8.8 M for
+  the patches. Note: K6144 is one global state per 8 training images (50,000 images): at that size the global unit
+  can start to store individual images.
+- **Capacity scan, state 2026-11-28 17:20:** K16 with 128 states (4328226, 4 h 41 min): **76.42 (0.97)** against 79.63
+  with 64 states (Inception 4329608; corrector set 4328227 running). 256 states and 256 + 4x4 set: trained, sampling
+  (39 min per chunk of 250 at 256 states). 512 states at slice 93, 1024 states at slice 71, K3072 trained, K6144 at
+  slice 68. K784 + 256 states: trained, but its sampling ran out of GPU memory (4328236, float64 history, chunk 250);
+  resubmitted with a float32 history and chunk 100: sampling 4329605, corrector 4329606; middle Inception now
+  4329607. Disk 899 GB free.
+
+### CelebA-64 tree trained jointly: no gain (2026-11-28 16:20)
+
+Training 4318139 (2 days 14 h), 2000 samples + quench 1 (4328130, 4.5 h), Inception 4328132, diagnostic 4328134,
+convergence 4328135.
+
+| CelebA-64, exact, seed 1 | FID (sd) | FID_inf |
+|---|---|---|
+| locked, SDE + quench 1 | 43.15 (0.48) | 39.93 |
+| locked + J on top | 42.67 (0.49) | 40.18 |
+| **tree trained jointly** | 42.39 (0.47) | 39.67 |
+| locked, SNR corrector | 38.16 (0.44) | 35.34 |
+| locked, dwell 0.3 | 36.46 (0.26) | 33.74 |
+
+- The tree's -0.8 is within about 1.5 sd; at 32x32 it was -1.9. Coordination, % of real, locked -> tree: 16x16
+  patches touching 74 -> 91, 32 px apart 19 -> 42, mirror images 25 -> 43; global <-> patch unchanged (81 / 79 -> 76 /
+  79); the 32x32 patches still not coordinated (-10 -> -9). Dwell 0.3 on the locked model does more (81 / 65 / 107).
+- Convergence is much worse than at 32x32: last-third change -63 (t = 0.46), -152 (t = 0.25), -377 (t = 0.1), -1817
+  (t = 0), last check -138 at t = 0; J still growing (rms J / T 45 and 19).
+- The tree with dwell 0.3 is running (4328131; Inception 4328133).
+- **Added 2026-11-28 17:40 (the user: "why not submit a 2048 job anyways?"):** K16 with 2048 states in both patch
+  sets (70 M numbers per slice): pipeline 4329654 (training + SDE samples; 5-day limit, about 2 days of training
+  expected; float32 history, chunk 50), quench 1 as its own job 4329655 (two copies of the history do not fit on one
+  GPU), SNR corrector 4329656, Inception 4329657. About 110 GB of disk.
+- **Added 2026-11-28 17:50 (the user: "how about combining it with more potts as well?"; read as a larger global
+  Potts unit):** K3072 with 2048 states in both patch sets (76 M numbers per slice, the largest model of the scan):
+  pipeline 4329685 (float32 history, chunk 25), quench 4329686, SNR corrector 4329687, Inception 4329688. About 120 GB of disk.

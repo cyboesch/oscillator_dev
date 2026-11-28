@@ -56,9 +56,12 @@ def load_params(run, **kw):
     return out
 
 
-def tree_drift(J_list, theta_hist, W_hist, b_hist, sampler, problem, hidden, local, quad, radius, neighbourhood, taus, patch):
+def tree_drift(J_list, theta_hist, W_hist, b_hist, sampler, problem, hidden, local, quad, radius, neighbourhood, taus, patch,
+               lag=None):
     """sample_latent.make_drift for the locked recipe (Potts global unit with Q, per-pixel units, Potts patch sets)
-    with the tree's force in place of the global unit's and the patch units' forces."""
+    with the tree's force in place of the global unit's and the patch units' forces.
+    lag = tau2 > 0 (sample_lag.py): the state is y = [x, xlag] (2 n), the patch units see the delayed image xlag
+    (tree_model.tree_force_lag), d xlag / dt = (x - xlag) / tau2, and only x gets noise. None: as before."""
     n_theta, K = theta_hist.shape[1], W_hist.shape[1]
     grid, r0 = lm.problem_geometry(problem)
     radius = r0 if radius is None else int(radius)
@@ -89,6 +92,9 @@ def tree_drift(J_list, theta_hist, W_hist, b_hist, sampler, problem, hidden, loc
     T = lm.TEMP
 
     def drift(t, x, args):
+        xl = None
+        if lag is not None:
+            x, xl = x[:n], x[n:]
         p = interp(lm.T_FORWARD - t)
         d = -grad_E(x, scale * p[:n_theta] - th_lin)
         o = n_theta
@@ -105,10 +111,16 @@ def tree_drift(J_list, theta_hist, W_hist, b_hist, sampler, problem, hidden, loc
             Qt = p[o2:o2 + m].reshape(P, S, dd) if with_qp else None
             o2 = o2 + (m if with_qp else 0)
             sets.append((Wt, Qt, bt, p[o2:o2 + P * K * S].reshape(P, K, S)))
-        d = d - scale * tm.tree_force(W, Q, b, sets, x[None], T)[0]
-        return d + scale * jnp.tanh((wl * x + bl) / T) * wl
+        if lag is None:
+            d = d - scale * tm.tree_force(W, Q, b, sets, x[None], T)[0]
+            return d + scale * jnp.tanh((wl * x + bl) / T) * wl
+        d = d - scale * tm.tree_force_lag(W, Q, b, sets, x[None], xl[None], T)[0]
+        d = d + scale * jnp.tanh((wl * x + bl) / T) * wl
+        return jnp.concatenate([d, (x - xl) / lag])
 
     def diffusion(t, x, args):
+        if lag is not None:                      # noise on the pixels only: (2 n, n)
+            return jnp.concatenate([jnp.sqrt(2.0 * T) * jnp.eye(n), jnp.zeros((n, n))], axis=0)
         return jnp.sqrt(2.0 * T) * jnp.eye(n)
 
     return drift, diffusion

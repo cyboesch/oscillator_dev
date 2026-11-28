@@ -194,6 +194,42 @@ def tree_force(W, Q, b, sets, X, T):
     return -g
 
 
+def tree_force_lag(W, Q, b, sets, X, Xlag, T):
+    """tree_force with a patch layer that sees the pixels with a delay (Krotov's intermediate time scale): the
+    patch units' input fields are taken from Xlag, a low-passed copy of the image (tau2 dXlag/dt = X - Xlag, integrated
+    by the sampler), a_ps = bp_ps + Wp_ps . xlag_p + Qp_ps . xlag_p^2. The global unit is instantaneous: its own
+    pixel fields use X, and it sums over the patch states given those delayed fields. The pixels feel the resulting
+    patch occupations q_ps through the couplings at their current position, G_ps = Wp_ps + 2 Qp_ps * x_p.
+    Xlag = X gives tree_force exactly. (For the linear part of the fields, a delayed image is the same as delayed
+    fields, tau2 da/dt = a(x) - a, Krotov's equation for the patch layer's currents.)"""
+    X2 = X * X
+    Phi = (X @ W.T + b) / T
+    if Q is not None:
+        Phi = Phi + (X2 @ Q.T) / T
+    work = []
+    tiny = jnp.finfo(X.dtype).tiny
+    for Wp, Qp, bp, J in sets:
+        geom = lm.patch_geometry(X.shape[1], Wp.shape[0], Wp.shape[2])
+        A = _patch_fields(Wp, Qp, bp, geom.unfold(Xlag)) / T                               # delayed fields
+        p = jax.nn.softmax(A, axis=-1)
+        Jm = jnp.max(J, axis=-1, keepdims=True)
+        E = jnp.exp((J - Jm) / T)
+        pe = jnp.maximum(lm._pdot(p, E), tiny)
+        Phi = Phi + jnp.sum(logsumexp(A, axis=-1)[:, :, None] + Jm[:, None, :, 0] / T + jnp.log(pe), axis=0)
+        work.append((geom, p, E, pe))
+    pi = jax.nn.softmax(Phi, axis=1)
+    g = pi @ W
+    if Q is not None:
+        g = g + 2.0 * X * (pi @ Q)
+    for (Wp, Qp, bp, J), (geom, p, E, pe) in zip(sets, work):
+        q = p * lm._pdot_t(pi[None, :, :] / pe, E)
+        gbar = lm._pdot_t(q, Wp)
+        if Qp is not None:
+            gbar = gbar + 2.0 * geom.unfold(X) * lm._pdot_t(q, Qp)                           # current pixels
+        g = g + geom.fold(gbar)
+    return -g
+
+
 def make_tree_loss_per_sample(vis, T, local=True, compute_dtype=None):
     """The per-sample implicit score-matching loss of lm.make_loss_per_sample (-lap F / T + |grad F|^2 / (2 T^2)) with
     the global Potts unit and the patch units coupled by params[J_KEYS] (tree_terms); exact statistics only. Without

@@ -400,3 +400,23 @@ the same layouts as the locked model image by image, still blobs and silhouettes
 
 At slice 98 of 99 on 11-28 10:27 after 2 days 13 h. Queued behind it: 2000 samples + quench 1 (4328130), the same
 with dwell 0.3 (4328131), Inception 4328132 / 4328133, diagnostic 4328134, convergence 4328135.
+
+## RESULT 2026-11-28: the tree trained jointly on CelebA-64 gives no clear gain
+
+Training 4318139 (2 days 14 h); samples 4328130; Inception 4328132: locked 43.15 (0.48), J on top 42.67, **tree
+42.39 (0.47)**; locked with SNR corrector 38.16, with dwell 0.3 36.46. Coordination (4328134), % of real, locked ->
+tree: 16x16 touching 74 -> 91, 32 px apart 19 -> 42, mirror 25 -> 43; global <-> patch 81 / 79 -> 76 / 79; 32x32 pairs
+about -10 in both. Convergence (4328135): far from converged at small t (last-third change -1817 at t = 0), J rms /
+T 45 / 19 and growing. The tree with dwell 0.3: sampling 4328131, Inception 4328133.
+
+## Time scales of the patch layer (2026-11-28)
+
+`sample_lag.py` (+ `tree_model.tree_force_lag`, `sample_tree.tree_drift(lag=)`): a sampler-only test of Krotov's
+intermediate time scale; the patch units see a low-passed copy of the image (tau2 d xlag/dt = x - xlag), the global
+unit is instantaneous, nothing re-trained. Test 4328297 (16 trajectories, the jointly trained CelebA-32 tree, before
+the quench): tau2 = 0.003 reproduces the usual samples (rms difference 0.015 of 0.85; 21 min per chunk, the solver
+resolves the delay); tau2 = 0.3 collapses the contrast (pixel std 0.32 against 0.85); the locked model runs through a
+mirror. The full sweep was NOT run (the user: "no lets wait"). Note (the user's point): the model was trained with
+both layers instantaneous, so the sweep would measure robustness to slow patch units, not a model trained for them;
+a delay-aware training (denoising form, pairs of current and delayed noised images) is possible without the local
+rule; not built.

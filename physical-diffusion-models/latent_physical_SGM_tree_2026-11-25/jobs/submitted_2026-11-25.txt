@@ -17,3 +17,4 @@ C. TREE CelebA-32 with 4x J learning rate: train 4320031 sample 4320032 inceptio
 trainer test 4320044
 B. TREE CelebA-32, Krotov's variant (top unit without pixel couplings): train 4320050 sample 4320051 inception 4320052 diagnostic 4320053 convergence 4320054
 TREE CelebA-64 evaluation: sample 4328130, dwell 0.3 4328131, inception 4328132 / 4328133, diagnostic 4328134, convergence 4328135
+lag test 4328297
