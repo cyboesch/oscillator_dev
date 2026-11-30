@@ -7251,3 +7251,29 @@ column; the 1024-state row is the roughest (speckle, washed shapes). No phase tr
 - **2026-11-30: the two half-trained 2048-state run folders deleted on the user's OK** (`cifar32g_K16_...S2048...` and
   `cifar32g_K3072_...S2048...`: 55 slices each, no DONE marker, no samples; their trainings ran out of GPU memory at
   slice 55).
+
+### Copies in the two largest grey CIFAR models (2026-11-30, `count_copies.py`)
+
+Report: `out/latent_physical_SGM/galleries/2026-11-30_cifar10-grey_copies-of-training-images_global-6144-patches-256_and_global-16-patches-1024/report.txt`
+(copy = correlation with the nearest training image >= 0.90 and at least 0.10 above the nearest test image).
+
+| set (n = 2000, SDE + quench 1) | copies | r >= 0.85 | r >= 0.90 | r >= 0.95 | median r to nearest training image |
+|---|---|---|---|---|---|
+| K16, 1024 patch states | 0 (0.00%) | 4.30% | 0.55% | 0.00% | 0.691 |
+| K3072, 256 patch states | 11 (0.55%) | 6.35% | 1.60% | 0.10% | 0.702 |
+| K6144, 256 patch states | 22 (1.10%) | 8.75% | 2.30% | 0.50% | 0.716 |
+| real test images against the training set | 37 (1.85%) | 7.15% | 3.20% | 0.90% | 0.678 |
+
+- Copies grow with the global unit (K784: 1, K3072: 11, K6144: 22) and not with the patch states (1024 states: 0).
+- New here: the baseline row. Real test images meet the same criterion in 1.85% of cases (CIFAR-10 has near-duplicate
+  pairs between its training and test sets), so the count for generated images cannot be read as "0 is expected";
+  what counts is the growth with K and that the copies are the few readable images of those runs.
+
+### Shared patch dictionary: code and first runs (2026-11-30; branch `shared_patch_dictionary`)
+
+One dictionary of patch templates per patch set, shared by all positions (biases and the tree's J stay per position).
+Code, tests and the job table are in the tree folder's README, section "Shared patch dictionary" (`train_tree.py
+--patch-shared`; compact sampler in `sample_tree.py`). Nothing in this locked folder changed.
+Submitted on grey CIFAR (K16, locked patch geometry, seed 1): A 64 shared states (train 4341814), B 256 (4341820),
+C 1024 (4341821), D 64 with the tree (4341822), each with samples, corrector set, Inception FID, held-out loss and
+copy count chained. No results yet.

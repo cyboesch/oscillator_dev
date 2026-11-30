@@ -18,6 +18,7 @@ the job stops if it does not.
 Usage (GPU job, from this folder), the same arguments as sample_latent.py:
   sbatch jobs/run_gpu.sh sample_tree.py --run RUN__J-TAG --n 2000 --chunk 250 --quench 1
 """
+import json
 import os
 import sys
 
@@ -35,13 +36,21 @@ import jax.random as jr  # noqa: E402
 
 _load_params, _make_drift = sl.load_params, sl.make_drift
 TREE_J = None                                    # [J (n_slices, P, K, S) per patch set] of the run being sampled
+SHARED = False                                   # the run has shared patch dictionaries (train_tree.py --patch-shared)
 CHECKED = False
+CHECK_MAX_ELEMS = 2 ** 28                        # start check against sample_latent's drift only below this history size
 
 
 def load_params(run, **kw):
-    global TREE_J
+    global TREE_J, SHARED
     out = _load_params(run, **kw)
     run_dir, prov = out[3], out[4]
+    with open(os.path.join(run_dir, "config.json")) as f:
+        SHARED = bool(json.load(f).get("patch_shared", False))
+    if SHARED:
+        prov["patch_shared"] = True
+        print("shared patch dictionaries (train_tree.py --patch-shared): compact parameter table, tree_model.shared_force",
+              flush=True)
     jp = os.path.join(run_dir, "J_history.npz")          # train_J.py; a train_tree.py --tree run keeps J in
     if not os.path.exists(jp):                           # hidden_history.npz (members J, J2, J3)
         with np.load(os.path.join(run_dir, "hidden_history.npz")) as z:
@@ -57,8 +66,11 @@ def load_params(run, **kw):
 
 
 def tree_drift(J_list, theta_hist, W_hist, b_hist, sampler, problem, hidden, local, quad, radius, neighbourhood, taus, patch,
-               lag=None):
-    """sample_latent.make_drift for the locked recipe (Potts global unit with Q, per-pixel units, Potts patch sets)
+               lag=None, shared=False):
+    """shared = True (a train_tree.py --patch-shared run, 2026-11-30): every patch set's Wp, Qp are equal at all positions
+    (checked), so the parameter table keeps one (S, d) dictionary per set and the force is tree_model.shared_force;
+    entries of J_list may then be None (no tree: independent patch units, the locked force). Otherwise:
+    sample_latent.make_drift for the locked recipe (Potts global unit with Q, per-pixel units, Potts patch sets)
     with the tree's force in place of the global unit's and the patch units' forces.
     lag = tau2 > 0 (sample_lag.py): the state is y = [x, xlag] (2 n), the patch units see the delayed image xlag
     (tree_model.tree_force_lag), d xlag / dt = (x - xlag) / tau2, and only x gets noise. None: as before."""
@@ -67,6 +79,8 @@ def tree_drift(J_list, theta_hist, W_hist, b_hist, sampler, problem, hidden, loc
     radius = r0 if radius is None else int(radius)
     n = grid * grid
     psets = [patch] if isinstance(patch, tuple) else list(patch)
+    if shared and lag is not None:
+        raise SystemExit("sample_lag does not support shared patch dictionaries yet")
     if len(J_list) != len(psets):
         raise ValueError(f"{len(J_list)} J tables for {len(psets)} patch sets")
     parts = [theta_hist, W_hist.reshape(W_hist.shape[0], -1), b_hist, quad.reshape(quad.shape[0], -1), local[0], local[1]]
@@ -74,11 +88,18 @@ def tree_drift(J_list, theta_hist, W_hist, b_hist, sampler, problem, hidden, loc
     for ps, J in zip(psets, J_list):
         Wp, bp, Qp = np.asarray(ps[0]), np.asarray(ps[1]), None if ps[2] is None else np.asarray(ps[2])
         _, P, S, d = Wp.shape
-        if J.shape != (Wp.shape[0], P, K, S):
+        if J is not None and J.shape != (Wp.shape[0], P, K, S):
             raise ValueError(f"J of shape {J.shape} for patch units {Wp.shape} and K = {K}")
-        specs.append((sum(a.shape[1] for a in parts), P, S, d, Qp is not None))
+        if J is None and not shared:
+            raise ValueError("a patch set without J needs shared=True")
+        if shared:                               # one dictionary: keep position 0 (after checking the others equal it)
+            for nm, a in (("Wp", Wp), ("Qp", Qp)):
+                if a is not None and float(np.max(np.abs(a - a[:, :1]))) != 0.0:
+                    raise SystemExit(f"sample_tree: the run is marked patch_shared but {nm} differs between positions")
+            Wp, Qp = Wp[:, :1], None if Qp is None else Qp[:, :1]
+        specs.append((sum(a.shape[1] for a in parts), P, S, d, Qp is not None, J is not None))
         parts += [Wp.reshape(Wp.shape[0], -1), bp.reshape(bp.shape[0], -1)] + ([] if Qp is None else [Qp.reshape(Qp.shape[0], -1)])
-        parts += [J.reshape(J.shape[0], -1)]
+        parts += [] if J is None else [J.reshape(J.shape[0], -1)]
     stacked = np.concatenate(parts, axis=1)
     if sl.HISTORY_DTYPE != np.float64:
         stacked = stacked.astype(sl.HISTORY_DTYPE)
@@ -104,13 +125,16 @@ def tree_drift(J_list, theta_hist, W_hist, b_hist, sampler, problem, hidden, loc
         o = o + 2 * K * n + K
         wl, bl = p[o:o + n], p[o + n:o + 2 * n]
         sets = []
-        for o, P, S, dd, with_qp in specs:
-            m = P * S * dd
-            Wt, bt = p[o:o + m].reshape(P, S, dd), p[o + m:o + m + P * S].reshape(P, S)
+        for o, P, S, dd, with_qp, with_j in specs:
+            m, wshape = (S * dd, (S, dd)) if shared else (P * S * dd, (P, S, dd))
+            Wt, bt = p[o:o + m].reshape(wshape), p[o + m:o + m + P * S].reshape(P, S)
             o2 = o + m + P * S
-            Qt = p[o2:o2 + m].reshape(P, S, dd) if with_qp else None
+            Qt = p[o2:o2 + m].reshape(wshape) if with_qp else None
             o2 = o2 + (m if with_qp else 0)
-            sets.append((Wt, Qt, bt, p[o2:o2 + P * K * S].reshape(P, K, S)))
+            sets.append((Wt, Qt, bt, p[o2:o2 + P * K * S].reshape(P, K, S) if with_j else None))
+        if shared:
+            d = d - scale * tm.shared_force(W, Q, b, sets, x[None], T)[0]
+            return d + scale * jnp.tanh((wl * x + bl) / T) * wl
         if lag is None:
             d = d - scale * tm.tree_force(W, Q, b, sets, x[None], T)[0]
             return d + scale * jnp.tanh((wl * x + bl) / T) * wl
@@ -129,9 +153,43 @@ def tree_drift(J_list, theta_hist, W_hist, b_hist, sampler, problem, hidden, loc
 def make_drift(theta_hist, W_hist, b_hist, sampler, problem="mnist28", hidden="ising", local=None, quad=None,
                radius=None, neighbourhood="chebyshev", taus=None, harmonic=None, patch=None, cond=None):
     global CHECKED
-    if TREE_J is None:
+    if TREE_J is None and not (SHARED and patch is not None):
         return _make_drift(theta_hist, W_hist, b_hist, sampler, problem, hidden, local, quad, radius, neighbourhood, taus,
                            harmonic=harmonic, patch=patch, cond=cond)
+    if SHARED:                                    # shared dictionaries, with or without a tree
+        if hidden != "potts" or quad is None or local is None or harmonic is not None or cond is not None:
+            raise SystemExit("sample_tree: a --patch-shared run must be the locked recipe")
+        n_sets = 1 if isinstance(patch, tuple) else len(patch)
+        Js = [None] * n_sets if TREE_J is None else TREE_J
+        new, diff = tree_drift(Js, theta_hist, W_hist, b_hist, sampler, problem, hidden, local, quad, radius,
+                               neighbourhood, taus, patch, shared=True)
+        elems = theta_hist.shape[0] * sum(int(np.prod(np.asarray(a).shape[1:])) for ps in ([patch] if isinstance(patch, tuple) else patch)
+                                          for a in ps[:3] if a is not None and not isinstance(a, str))
+        if not CHECKED and elems <= CHECK_MAX_ELEMS:   # against the code paths that keep (P, S, d) arrays
+            if TREE_J is None:
+                ref, _ = _make_drift(theta_hist, W_hist, b_hist, sampler, problem, hidden, local, quad, radius,
+                                     neighbourhood, taus, harmonic=None, patch=patch, cond=None)
+            else:
+                ref, _ = tree_drift(TREE_J, theta_hist, W_hist, b_hist, sampler, problem, hidden, local, quad, radius,
+                                    neighbourhood, taus, patch)
+            worst = 0.0
+            for i, t in enumerate((0.3, 2.6, 4.95)):
+                x = jr.normal(jr.PRNGKey(i), (W_hist.shape[2],))
+                a, b = ref(t, x, None), new(t, x, None)
+                worst = max(worst, float(jnp.max(jnp.abs(a - b)) / jnp.max(jnp.abs(a))))
+            tol = 1e-9 if sl.HISTORY_DTYPE == np.float64 else 1e-3
+            print(f"sample_tree check: compact shared drift against the drift with per-position arrays "
+                  f"({'sample_latent' if TREE_J is None else 'tree_drift'}), max rel. diff {worst:.1e} "
+                  f"({'OK' if worst < tol else 'MISMATCH'})", flush=True)
+            if not worst < tol:
+                raise SystemExit("sample_tree: the compact shared drift does not reproduce the per-position drift")
+            del ref
+            import gc
+            gc.collect()
+        elif not CHECKED:
+            print(f"sample_tree: start check skipped (per-position history of {elems:.2e} elements)", flush=True)
+        CHECKED = True
+        return new, diff
     if hidden != "potts" or quad is None or local is None or harmonic is not None or cond is not None or patch is None:
         raise SystemExit("sample_tree: a tree run must be the locked recipe (Potts global unit with Q, per-pixel units, "
                          "Potts patch sets; no harmonic modes, no --cond)")

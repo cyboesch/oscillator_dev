@@ -307,3 +307,92 @@ def cooccurrence_J(data, geom, centres, K, T, seed, scale=1.0, clip=4.0, alpha=1
     pg = np.maximum(np.bincount(ag, minlength=K), 1) / n
     b = T * np.log(pg)
     return J, b - b @ pg, float(np.mean(mi)), np.bincount(ag, minlength=K)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# One patch dictionary shared by all positions (2026-11-30; branch shared_patch_dictionary)
+# ---------------------------------------------------------------------------------------------------------------
+def tied_params(params, tie_bias=False):
+    """params with every patch set's couplings Wp, Qp (and its biases bp with tie_bias) replaced by their mean over
+    the positions: one dictionary of S templates used at every position (Krotov's convolutional layer). The patch
+    units themselves stay one Potts unit per position; a tree's tables J stay per position (which template is expected
+    where). The parameter gradient through this map is the same for every position (the mean of the positions' own
+    gradients), so positions that start equal with equal learning rates stay equal: on a device, replicated couplings
+    whose updates are averaged."""
+    p = dict(params)
+    for kw, kb, kq in lm.PATCH_SETS:
+        for k in (kw, kq) + ((kb,) if tie_bias else ()):
+            if k in p:
+                p[k] = jnp.broadcast_to(jnp.mean(p[k], axis=0, keepdims=True), p[k].shape)
+    return p
+
+
+def tie_patches(loss_fn, tie_bias=False):
+    """loss_fn(params, ...) evaluated at tied_params(params)."""
+    return lambda params, *a: loss_fn(tied_params(params, tie_bias), *a)
+
+
+def shared_patch_clusters(data, geom, S, seed0, kmeans_fn=None, n_max=400000):
+    """lm.patch_clusters for a shared dictionary: ONE k-means (S clusters, seed seed0) on patch vectors drawn from all
+    positions (n_max random (image, position) pairs), instead of one k-means per position; the result is repeated for
+    every position in lm.patch_clusters' format (C (P, S, d), Sw (P, d, d), pi (P, S), counts, explained_variance,
+    seeds, seconds), so that the trainer's start templates and learning-rate scales come out equal at all positions."""
+    import time as _time
+    import numpy as np
+    km = lm.kmeans if kmeans_fn is None else kmeans_fn
+    X = np.asarray(data, dtype=np.float64)
+    n, P = X.shape[0], geom.P
+    t0 = _time.time()
+    rng = np.random.default_rng(int(seed0))
+    m = int(min(n_max, n * P))
+    ii, pp = rng.integers(0, n, m), rng.integers(0, P, m)
+    Xp = X[ii[:, None], geom.idx[pp]]                                    # (m, d): patches from every position
+    C, assign = km(Xp, S, int(seed0))
+    C, assign = np.asarray(C), np.asarray(assign)
+    R = Xp - C[assign]
+    counts = np.bincount(assign, minlength=S)
+    Sw = R.T @ R / (m - S)
+    pi = np.maximum(counts, 1) / m
+    ev = 1.0 - float(np.sum(R * R)) / max(float(np.sum((Xp - Xp.mean(axis=0)) ** 2)), 1e-300)
+    rep = lambda a: np.ascontiguousarray(np.broadcast_to(a[None], (P,) + a.shape))   # noqa: E731
+    return {"C": rep(C), "Sw": rep(Sw), "pi": rep(pi), "counts": rep(counts), "explained_variance": np.full(P, ev),
+            "seeds": int(seed0) + np.arange(P), "seconds": _time.time() - t0, "shared": True, "n_patches": m}
+
+
+def shared_force(W, Q, b, sets, X, T):
+    """grad F (B, N) of the global unit and patch sets with shared dictionaries, without ever forming a (P, S, d)
+    array (for the sampler: the parameter table per trajectory holds S x d numbers per set instead of P x S x d).
+    sets: [(Ws (S, d), Qs (S, d) or None, bp (P, S), J (P, K, S) or None)]. A set with J = None is today's independent
+    patch units (lm.patch_terms with Wp[p] = Ws for all p); with J: tree_force with Wp[p] = Ws."""
+    Phi = (X @ W.T + b) / T
+    if Q is not None:
+        Phi = Phi + ((X * X) @ Q.T) / T
+    work = []
+    tiny = jnp.finfo(X.dtype).tiny
+    for Ws, Qs, bp, J in sets:
+        geom = lm.patch_geometry(X.shape[1], bp.shape[0], Ws.shape[1])
+        Xp = geom.unfold(X)                                                                # (P, B, d)
+        A = Xp @ Ws.T + bp[:, None, :]
+        if Qs is not None:
+            A = A + (Xp * Xp) @ Qs.T
+        A = A / T                                                                          # (P, B, S)
+        p = jax.nn.softmax(A, axis=-1)
+        if J is None:
+            work.append((geom, Xp, p, None, None))
+            continue
+        Jm = jnp.max(J, axis=-1, keepdims=True)
+        E = jnp.exp((J - Jm) / T)
+        pe = jnp.maximum(lm._pdot(p, E), tiny)
+        Phi = Phi + jnp.sum(logsumexp(A, axis=-1)[:, :, None] + Jm[:, None, :, 0] / T + jnp.log(pe), axis=0)
+        work.append((geom, Xp, p, E, pe))
+    pi = jax.nn.softmax(Phi, axis=1)
+    g = pi @ W
+    if Q is not None:
+        g = g + 2.0 * X * (pi @ Q)
+    for (Ws, Qs, bp, J), (geom, Xp, p, E, pe) in zip(sets, work):
+        q = p if E is None else p * lm._pdot_t(pi[None, :, :] / pe, E)                     # (P, B, S)
+        gbar = q @ Ws
+        if Qs is not None:
+            gbar = gbar + 2.0 * Xp * (q @ Qs)
+        g = g + geom.fold(gbar)
+    return -g

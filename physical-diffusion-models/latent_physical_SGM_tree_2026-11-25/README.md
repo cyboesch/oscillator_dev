@@ -22,7 +22,7 @@ This folder imports the locked code of `../latent_physical_SGM` read-only and wr
 - `cooccurrence_diagnostic.py`: do generated images coordinate the hidden states as real images do? (no training)
 - `tree_bench.py`: step cost on a trained locked run, sampler force cost, and a J-only probe.
 - `train_J.py`: J trained on top of a frozen locked run (the cheap test); writes a mirror run below `out/`.
-- `make_train_tree.py` -> `train_tree.py`: the locked trainer plus `--tree` (8 scripted edits, about 40 lines; all
+- `make_train_tree.py` -> `train_tree.py`: the locked trainer plus `--tree` (scripted edits, about 40 lines; all
   parameters trained together). J rides on the trainer's mechanism for the `--cond` tables (created as zeros at a
   patch set's switch-on, saved, resumed, stacked into `hidden_history.npz`); its learning rate is the patch units'
   bias rate x `--tree-lr-scale`. Output root: this folder's `out/`.
@@ -443,3 +443,64 @@ in `../latent_physical_SGM/CODE_AND_PERFORMANCE.md`, "Does the tree generalise, 
   a column; the dwell changes the faces more (other faces, more defined features, more contrast); several faces are
   still distorted in every row.
 - Grey CIFAR, tree against locked: `out/galleries/2026-11-28_cifar10-grey_K16-64-states_exact_locked-vs-tree-trained-jointly_SDE-quench1-and-SNR-corrector-quench1_noise-start`.
+
+## Shared patch dictionary (started 2026-11-30; branch `shared_patch_dictionary`)
+
+**Why.** On grey CIFAR every model so far draws layouts and blobs, and more patch states per position do not
+generalise for t <= 1 (held-out loss). CIFAR images are not aligned, so a dictionary of templates per position
+(169 x 64 templates of 8x8 pixels in the locked model) learns the same edges and textures 169 times from 1/169 of the
+evidence each. Krotov's convolutional layer shares one dictionary over all positions. This branch tests that.
+
+**The model.** The patch units stay as they are (one Potts unit with S states per patch position; exact sum). Only
+the couplings change: for a patch set, `Wp[p] = Ws` and `Qp[p] = Qs` for every position p (one dictionary of S
+templates). The biases `bp[p, s]` stay per position (which template is likely where; `--patch-shared-bias` ties them
+too), and a tree's tables `J_p[g, s]` stay per position (which template the global state expects where). Numbers of
+patch couplings at 64 states: 8x8 set 169 x 64 x 64 x 2 = 1.38 M -> 8,192; 16x16 set 25 x 64 x 256 x 2 = 0.82 M ->
+32,768. On a device: the same couplings replicated at every position, with the updates of the copies averaged
+(local measurements, one shared update per template; whether that is acceptable physically is open).
+
+**Code (all in this folder; the locked folder is untouched).**
+- `tree_model.py`: `tied_params` / `tie_patches` (the losses see Wp, Qp averaged over the positions, so the gradient
+  is the same at every position), `shared_patch_clusters` (one k-means over patches drawn from all positions for the
+  start templates and learning-rate scales, in `lm.patch_clusters`' format), `shared_force` (the force for the sampler
+  without any (P, S, d) array).
+- `make_train_tree.py` -> `train_tree.py --patch-shared [--patch-shared-bias]` (edit 8; works with and without
+  `--tree`). The stored per-position arrays stay equal through training (equal starts, equal learning rates, equal
+  gradients), so every existing script reads a shared run unchanged. config.json records `patch_shared`.
+- `sample_tree.py`: for a `patch_shared` run the parameter table per trajectory holds one (S, d) dictionary per set
+  (1024 states: about 1 M numbers per slice instead of 35 M; the per-position runs needed chunks of 50 and 9.5 h).
+  Start check against the drift with per-position arrays (skipped above 2.7e8 history elements).
+- Storage is still per position (1024 states: about 28 GB per run in `hidden_history.npz`, as much again in
+  `slices/`); a compact storage format is not written yet.
+
+**Tests (2026-11-30).**
+- `jobs/test_trainer.sh` (4341775), check F: with `--patch-shared`, with and without `--tree`, Wp and Qp are equal at
+  all positions in every stored slice (largest difference 0), the biases differ between positions; all older checks
+  pass (without the option the trainer is still the locked trainer bit for bit).
+- `test_tree.py` (4341830), check G: tying, gradient equal at all positions, `shared_force` = `tree_force` with the
+  dictionary repeated = `lm.patch_terms` without J.
+- `test_shared_sampler.py` (4341831): the compact drift equals `sample_latent`'s drift (no tree) and the tree drift
+  with per-position arrays (rel. 1e-16; SDE and ODE; random history of the grey CIFAR geometry).
+
+**First runs: grey CIFAR, K16, 16x16 every 4 px from slice 10 + 8x8 every 2 px from slice 55, seed 1**
+(`jobs/submit_shared_2026-11-30.sh`, `jobs/submit_shared_eval.sh`; submitted 2026-11-30 15:00-15:25). Each run gets
+SDE + quench 1, SNR corrector 2:0.16 + quench 1 (n = 2000), Inception FID, held-out loss, copy count.
+
+| run | states per patch unit | tree | train | sample / corrector | Inception | held-out | copies |
+|---|---|---|---|---|---|---|---|
+| A | 64 shared | no | 4341814 | 4341815 / 4341816 | 4341817 | 4341818 | 4341819 |
+| B | 256 shared | no | 4341820 | 4341840 / 4341841 | 4341842 | 4341843 | 4341844 |
+| C | 1024 shared | no | 4341821 | 4341845 / 4341846 | 4341847 | 4341848 | 4341849 |
+| D | 64 shared | yes | 4341822 | 4341823 / 4341824 | 4341825 | 4341826 | 4341827 |
+
+Gallery after A (locked / shared 64 / tree; 4341861):
+`out/galleries/2026-11-30_cifar10-grey_K16-64-states_shared-patch-dictionary-vs-per-position-dictionaries_locked-and-tree_SDE-quench1-and-SNR-corrector-quench1`.
+Run names: `cifar32g_K16_..._mixst_[tree_]sharedpatch_patch16s4S<S>on10+patch8s2S<S>on55_seed1`.
+To compare with (per-position dictionaries, SDE / corrector): 64 states 79.63 / 71.19; 256 states 76.88 / 69.92;
+1024 states 89.94 / -; tree with 64 states 73.17 / 66.00.
+Queue on 2026-11-30 15:30: the cluster is busy; A was given a start within the hour, B-D scheduler estimates of
+2026-12-02 (worst case; a time limit cannot be changed after submission here).
+
+Questions these runs answer: (1) how much is lost (or gained) at 64 states when 169 dictionaries become one;
+(2) whether more shared states now help where more per-position states hurt (held-out loss at t <= 1);
+(3) whether the tree's gain survives with a shared dictionary.

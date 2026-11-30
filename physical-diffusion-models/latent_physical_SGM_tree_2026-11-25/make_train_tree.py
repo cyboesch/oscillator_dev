@@ -14,6 +14,10 @@ trained together from the start. What the edits do:
  5. the tables J, J2, J3 ride on the trainer's mechanism for the label parameters of --cond (created as zeros when
     their patch set switches on, saved in every slice file, taken up on a resume, stacked into hidden_history.npz);
  6. their learning rate: the patch units' bias rate (per patch) x --tree-lr-scale;
+ 8. --patch-shared (branch shared_patch_dictionary, 2026-11-30): one patch dictionary for all positions of a set:
+    the losses see Wp, Qp averaged over the positions (tree_model.tied_params), and the start comes from one k-means
+    over patches of all positions (tree_model.shared_patch_clusters replaces lm.patch_clusters). Equal starts and
+    equal learning rates keep the stored per-position arrays equal, so the locked sampler reads them unchanged.
  7. --tree-top-only (Krotov's variant): W = Q = 0 for the global unit and never trained; J of the first patch set
     starts from the co-occurrence of image clusters and patch clusters (tree_model.cooccurrence_J).
 --init-from / --init-slices work with --tree (the linked slices carry J; used to re-train late slices with more steps).
@@ -58,11 +62,25 @@ import tree_model as tm  # noqa: E402  (--tree)
                          "co-occurrence of image clusters and patch clusters (tree_model.cooccurrence_J), so that the "
                          "global states differ")
     ap.add_argument("--tree-j-init-scale", type=float, default=1.0,
-                    help="--tree-top-only: factor on that start of J")'''),
+                    help="--tree-top-only: factor on that start of J")
+    ap.add_argument("--patch-shared", action="store_true",
+                    help="one patch dictionary shared by all positions (every patch set): the couplings Wp, Qp of a set "
+                         "are tied over its positions (tree_model.tied_params; the start templates come from one "
+                         "k-means on patches of all positions, tree_model.shared_patch_clusters). Biases stay per "
+                         "position unless --patch-shared-bias; a tree's J stays per position. Exact statistics only")
+    ap.add_argument("--patch-shared-bias", action="store_true", help="--patch-shared: tie the patch biases as well")'''),
     # 3. guard and config
     ('''    if args.cond:                                # --cond only: other configs as before
         config["cond"] = int(args.cond)''',
-     '''    if args.tree:                                # --tree only: other configs as before
+     '''    if args.patch_shared:                        # --patch-shared only: other configs as before
+        if (not args.patch or args.patch_kind != "potts" or args.hidden_samples or args.hidden_rule != "exact"
+                or args.hidden_norm != "element" or args.hidden_fixed or args.split_dead or args.cond):
+            raise ValueError("--patch-shared needs Potts --patch units, exact statistics, --hidden-norm element and none "
+                             "of --hidden-fixed / --split-dead / --cond")
+        lm.patch_clusters = tm.shared_patch_clusters     # one k-means over all positions, repeated per position
+        config["patch_shared"] = True
+        config["patch_shared_bias"] = bool(args.patch_shared_bias)
+    if args.tree:                                # --tree only: other configs as before
         if (args.hidden != "potts" or not args.quad or args.K < 2 or not args.local or not args.patch
                 or args.hidden_samples or args.hidden_rule != "exact" or args.hidden_norm != "element"
                 or args.hidden_floor > 0 or args.harmonic or args.hidden_fixed or args.step_impl != "default"
@@ -90,6 +108,9 @@ import tree_model as tm  # noqa: E402  (--tree)
 
         def loss_ps(p, X):                       # validation in chunks: the tree's (P, B, K, S) arrays in float64
             return jnp.concatenate([_tree_ps(p, X[i:i + _vc]) for i in range(0, X.shape[0], _vc)])
+    if args.patch_shared:                        # one dictionary for all positions: the losses see the tied couplings
+        loss_fn = tm.tie_patches(loss_fn, args.patch_shared_bias)
+        loss_ps = tm.tie_patches(loss_ps, args.patch_shared_bias)
 '''),
     # 5. J as extra per-set tables
     ('''    ckeys = tuple(g for g in lm.COND_KEYS if g in cond_shapes)

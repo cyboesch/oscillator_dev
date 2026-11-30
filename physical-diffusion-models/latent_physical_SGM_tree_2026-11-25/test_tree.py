@@ -174,6 +174,35 @@ def main():
           f"F. float32 loss against float64: value rel. {abs(float(v32 - v64) / float(v64)):.1e}; gradients rel. "
           + ", ".join(f"{k} {v:.1e}" for k, v in rel.items()))
 
+    # G. shared patch dictionary (2026-11-30): tying, and the compact force for the sampler
+    p = rand_model(rng, 8, 3, [(4, 2, 3), (2, 2, 4)], j_rms=2.0, scale=0.2)
+    pt = tm.tied_params(p)
+    tied = all(float(jnp.max(jnp.abs(pt[k] - pt[k][:1]))) == 0.0 for k in ("Wp", "Qp", "Wp2", "Qp2"))
+    untouched = all(bool(jnp.all(pt[k] == p[k])) for k in ("bp", "bp2", "J", "J2", "W", "Q", "b"))
+    pf = dict(p, theta=p0["theta"], wl=p0["wl"], bl=p0["bl"])
+    X = jnp.asarray(rng.standard_normal((16, N)))
+    gr = jax.grad(tm.tie_patches(tm.make_tree_loss(vis, T, True)))(pf, X)
+    geq = max(float(jnp.max(jnp.abs(gr[k] - gr[k][:1])) / jnp.max(jnp.abs(gr[k]))) for k in ("Wp", "Qp", "Wp2", "Qp2"))
+    gb = float(jnp.max(jnp.abs(gr["bp2"] - gr["bp2"][:1])) / jnp.max(jnp.abs(gr["bp2"])))
+    check(tied and untouched and geq < 1e-12 and gb > 1e-3,
+          f"G. tied_params: Wp, Qp equal at all positions, biases / J / global unit untouched; gradient of the tied loss "
+          f"equal at all positions (rel. spread {geq:.1e}; biases keep their own: {gb:.1e})")
+    sets = tm.tree_sets(pt)
+    ssets = [(Wp[0], Qp[0], bp, J) for Wp, Qp, bp, J in sets]
+    ref = tm.tree_force(pt["W"], pt["Q"], pt["b"], sets, X, T)
+    got = tm.shared_force(pt["W"], pt["Q"], pt["b"], ssets, X, T)
+    e1 = float(jnp.max(jnp.abs(got - ref)) / jnp.max(jnp.abs(ref)))
+    ref0 = tm.tree_force(pt["W"], pt["Q"], pt["b"], [(Wp, Qp, bp, jnp.zeros_like(J)) for Wp, Qp, bp, J in sets], X, T)
+    ind = sum(lm.patch_terms(Wp, Qp, bp, X, T, with_lap=False)[0] for Wp, Qp, bp, J in sets)
+    got0 = tm.shared_force(pt["W"], pt["Q"], pt["b"], [(a, q, bb, None) for a, q, bb, J in ssets], X, T)
+    e0 = float(jnp.max(jnp.abs(got0 - ref0)) / jnp.max(jnp.abs(ref0)))
+    glob = ref0 - ind                                    # the global unit's own force (J = 0: the terms add)
+    gotp = tm.shared_force(jnp.zeros_like(pt["W"]), None, jnp.zeros_like(pt["b"]), [(a, q, bb, None) for a, q, bb, J in ssets], X, T)
+    ep = float(jnp.max(jnp.abs(gotp - ind)) / jnp.max(jnp.abs(ind)))
+    check(e1 < 1e-11 and e0 < 1e-11 and ep < 1e-11 and bool(jnp.all(jnp.isfinite(glob))),
+          f"G. shared_force = tree_force with the dictionary repeated (rel. {e1:.1e}); without J = tree_force at J = 0 "
+          f"(rel. {e0:.1e}); its patch part = lm.patch_terms (rel. {ep:.1e})")
+
     print(f"test_tree: {'ALL PASSED' if not FAIL else str(len(FAIL)) + ' FAILED'}", flush=True)
     raise SystemExit(1 if FAIL else 0)
 

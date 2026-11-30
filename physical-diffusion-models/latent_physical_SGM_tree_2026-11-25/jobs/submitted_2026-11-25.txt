@@ -23,3 +23,13 @@ convergence 4333751, held-out loss 4333752
 held-out: CIFAR tree 4333813, CelebA-32 4333814; copies: CIFAR 4333815, CelebA-32 4333816
 held-out, CIFAR 4x late steps: 4333839
 TREE grey CIFAR + 4x late steps: train 4333847, sample 4333848, corrector 4333849, inception 4333850, held-out 4333851, convergence 4333852, copies 4333853, gallery 4333854
+trainer test 4341775
+--- shared patch dictionary 2026-11-30 (branch shared_patch_dictionary)
+A. shared dictionary, 64 states, no tree: train 4341814 sample 4341815 corrector 4341816 inception 4341817 held-out 4341818 copies 4341819
+B. shared dictionary, 256 states, no tree: train 4341820 (sampling submitted separately)
+C. shared dictionary, 1024 states, no tree: train 4341821 (sampling submitted separately)
+D. shared dictionary, 64 states, with tree: train 4341822 sample 4341823 corrector 4341824 inception 4341825 held-out 4341826 copies 4341827
+model test 4341830, shared sampler test 4341831
+B. shared 256 states, evaluation: sample 4341840 corrector 4341841 inception 4341842 held-out 4341843 copies 4341844
+C. shared 1024 states, evaluation: sample 4341845 corrector 4341846 inception 4341847 held-out 4341848 copies 4341849
+A. gallery (locked / shared 64 / tree): 4341861

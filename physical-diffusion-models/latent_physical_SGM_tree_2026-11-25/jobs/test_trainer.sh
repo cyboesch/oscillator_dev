@@ -13,6 +13,7 @@
 # Test of train_tree.py on the 8x8 toy problem (2026-11-25), CPU. Submit from latent_physical_SGM_tree_2026-11-25/.
 #  A. without --tree it gives the locked trainer's slices bit for bit (4 slices, two patch sets switched on at 1 and 2);
 #  B. with --tree: J is zero before its set's switch-on and trained after, the validation loss is finite;
+#  F. --patch-shared: the stored couplings are equal at all positions in every slice, without and with --tree;
 #  E. --tree-top-only: W = Q = 0 in every slice, J starts different for the global states at the switch-on;
 #  D. --init-from / --init-slices continue a tree run's slices with other step counts (J carried over);
 #  C. with the last slice file removed, the same call resumes from the saved J and reproduces that slice.
@@ -37,6 +38,9 @@ echo "== D --init-from tree --init-slices 3 with 4 x the steps in slice 3"
 ${B} ${D}/train_tree.py --name tree_4x ${C/--steps-scale 0.02/--steps-scale 0.08} --tree --max-slices 4 --init-from tree --init-slices 3 2>&1 | grep -E "^slice|resum|init|Error|error|Traceback" | cut -c1-260 || rc=1
 echo "== E --tree --tree-top-only (Krotov's variant)"
 ${B} ${D}/train_tree.py --name top ${C} --tree --tree-top-only --max-slices 4 2>&1 | grep -E "^slice|tree-top-only|Error|error|Traceback" | cut -c1-330 || rc=1
+echo "== F --patch-shared (one dictionary for all positions), without and with --tree"
+${B} ${D}/train_tree.py --name shared ${C} --patch-shared --max-slices 4 2>&1 | grep -E "^slice|Error|error|Traceback" | cut -c1-200 || rc=1
+${B} ${D}/train_tree.py --name shared_tree ${C} --patch-shared --tree --max-slices 4 2>&1 | grep -E "^slice|Error|error|Traceback" | cut -c1-200 || rc=1
 ${B} -c "
 import numpy as np, json, os
 O = '${O}'
@@ -64,6 +68,13 @@ for k in range(4):
     spread = float(np.abs(J - J.mean(axis=1, keepdims=True)).max()) / 0.02
     oke = np.abs(z['W']).max() == 0 and np.abs(z['Q']).max() == 0 and np.isfinite(z['val_per_sample']).all() and (spread > 0) == (k >= 1)
     print(f'E. top-only slice {k}: |W| max {np.abs(z[\"W\"]).max():.1e}, |Q| max {np.abs(z[\"Q\"]).max():.1e}, J rms/T {np.sqrt((J**2).mean())/0.02:.3f}, largest difference between global states in J {spread:.3f} T, b {np.round(z[\"b\"]/0.02, 2).tolist()}, val {z[\"val_per_sample\"].mean():.3f}: {\"PASS\" if oke else \"FAIL\"}'); bad += not oke
+for nm in ('shared', 'shared_tree'):
+    for k in (1, 3):
+        z = np.load(f'{O}/{nm}/slices/slice_{k:03d}.npz')
+        sp = [float(np.abs(z[g] - z[g][:1]).max()) for g in ('Wp', 'Qp') + (('Wp2', 'Qp2') if k >= 2 else ())]
+        bsp = float(np.abs(z['bp'] - z['bp'][:1]).max())
+        okf = max(sp) == 0.0 and np.abs(z['Wp']).max() > 0 and np.isfinite(z['val_per_sample']).all() and (nm == 'shared' or np.abs(z['J']).max() > 0)
+        print(f'F. {nm} slice {k}: couplings equal at all positions (largest difference {max(sp):.1e}), biases differ by up to {bsp:.2e}, |Wp| max {np.abs(z[\"Wp\"]).max():.3g}, val {z[\"val_per_sample\"].mean():.3f} (position-specific: {np.load(f\"{O}/locked/slices/slice_{k:03d}.npz\")[\"val_per_sample\"].mean():.3f}): {\"PASS\" if okf else \"FAIL\"}'); bad += not okf
 c = json.load(open(f'{O}/tree/config.json')); print('   config:', {k: c[k] for k in ('tree', 'tree_lr_scale')}, 'copy has tree key:', 'tree' in json.load(open(f'{O}/copy/config.json')))
 print('test_trainer:', 'ALL PASSED' if not bad else f'{bad} FAILED')
 raise SystemExit(1 if bad else 0)
