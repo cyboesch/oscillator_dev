@@ -420,3 +420,26 @@ mirror. The full sweep was NOT run (the user: "no lets wait"). Note (the user's 
 both layers instantaneous, so the sweep would measure robustness to slow patch units, not a model trained for them;
 a delay-aware training (denoising form, pairs of current and delayed noised images) is possible without the local
 rule; not built.
+
+## RESULT 2026-11-29: the tree's gain holds on held-out images; no copies
+
+`heldout_loss.py` (loss on training and on held-out test images; the trainer's own "validation" loss is on training
+images), `count_copies.py` and `nn_one.py` (copies of single training images by correlation). Jobs 4333813-16; tables
+in `../latent_physical_SGM/CODE_AND_PERFORMANCE.md`, "Does the tree generalise, and how many samples are copies?".
+- Tree against locked on held-out images: CIFAR -14 (t = 3), -36 (t = 2), then worse (+56 at t = 1, +925 at t = 0);
+  CelebA-32 -11, -49, -49 (t = 1), -17 (t = 0.46), +223 (t = 0). Krotov's variant the same within noise.
+- 4 x late steps on CelebA-32 generalise: -2,900 on held-out images at t = 0 (locked), -2,660 (tree).
+- Copies: none in any K16 model or tree on CIFAR or CelebA-32; 1 of 2000 at K784, 11 of 2000 at K3072 + 256 states
+  (the horse, the letterboxed aeroplane, the texture image among them).
+
+## Galleries of the best models (2026-11-29, jobs 4335535, 4335536; the user asked for them)
+
+- CelebA-32: `out/galleries/2026-11-29_celeba32_best-models_locked-vs-tree_paper-steps-vs-4x-steps-in-slices-85-99_SDE_quench1`
+  (locked 20.20, locked + 4x late steps 19.47, tree 18.28, tree + 4x late steps 17.72). Looked at: the same face in
+  every row of a column; the differences are small (edges of glasses, hats and hairlines, mouths); the best model
+  does not draw another kind of image.
+- CelebA-64: `out/galleries/2026-11-29_celeba64_best-models_locked-vs-tree_no-corrector-vs-physical-corrector-dwell0.3_quench1`
+  (locked 43.15, tree 42.39, locked + dwell 0.3 36.46, tree + dwell 0.3 35.54). Looked at: the tree changes little in
+  a column; the dwell changes the faces more (other faces, more defined features, more contrast); several faces are
+  still distorted in every row.
+- Grey CIFAR, tree against locked: `out/galleries/2026-11-28_cifar10-grey_K16-64-states_exact_locked-vs-tree-trained-jointly_SDE-quench1-and-SNR-corrector-quench1_noise-start`.

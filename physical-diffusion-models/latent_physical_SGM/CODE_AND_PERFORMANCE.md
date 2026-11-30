@@ -7054,3 +7054,200 @@ convergence 4328135.
 - **Added 2026-11-28 17:50 (the user: "how about combining it with more potts as well?"; read as a larger global
   Potts unit):** K3072 with 2048 states in both patch sets (76 M numbers per slice, the largest model of the scan):
   pipeline 4329685 (float32 history, chunk 25), quench 4329686, SNR corrector 4329687, Inception 4329688. About 120 GB of disk.
+
+### Capacity scan and CelebA-64 tree with dwell: state 2026-11-29 09:45
+
+- **CelebA-64, the tree with the physical corrector (sampling 4328131, 14.9 h; Inception 4328133): 35.54 (0.25)**,
+  against 36.46 (0.34) for the locked model with dwell 0.3 and 42.39 for the tree without corrector. FID_inf 32.50
+  against 33.50. The best CelebA-64 number so far; the tree's gain at 64x64 is about -0.8 to -0.9 with either sampler.
+- **Grey CIFAR capacity scan, numbers so far (Inception 4333617; SDE + quench 1 / SNR corrector + quench 1):**
+
+  | global unit | 16x16 patch units (25) | 8x8 patch units (169) | other | SDE | corrector |
+  |---|---|---|---|---|---|
+  | K16 | 64 states | 64 states | | 79.63 (0.99) | 71.19 (0.65) |
+  | K784 | 64 | 64 | | 77.45 (0.56) | 69.05 (0.67) |
+  | K16 | 128 | 128 | | 76.42 (0.97) | 68.67 (0.63) |
+  | K784 | 256 | 256 | | 75.31 (0.69) | 68.46 (0.46) |
+  | K3072 | 256 | 256 | | 75.38 (0.64) | quench pending |
+  | K16 | 512 | 512 | | **80.54** (0.51) | quench pending |
+
+  512 states is worse than 64 states: no trend of "more states, better" beyond 128-256. (All models have the 1024
+  per-pixel two-state units.) The jointly trained tree at 64 states is still better: 73.17 / 66.00.
+- **Failures of the night, all in sampling or quench memory, none in a finished training:** K16 256 states and 256 +
+  4x4 set: SDE samples done, the quench ran out of memory (host 96 G / GPU); 512 states and K3072 + 256: corrector
+  samples done, their quench out of GPU memory; 1024 states: trained (14.7 h), sampling failed at compile (4.3 GB
+  constant block of the float32 history); K6144 + 256: trained, sampling out of GPU memory at chunk 100. The memory
+  driver is chunk x numbers-per-slice (every trajectory interpolates its own parameter set).
+  **Both 2048-state trainings stopped at slice 55** (4329654, 4329685): GPU out of memory when the 8x8 set with 2048
+  states switched on (11.4 GB allocation at batch 512). 2048 states in the 8x8 set do not fit in training as coded.
+- **Recovery submitted 09:35:** quench-only 4333605 (256), 4333608 (256 + 4x4); corrector sampling then quench 4333606
+  / 4333607 and 4333609 / 4333610; quench of the existing corrector sets 4333611 (512), 4333612 (K3072 + 256); SDE
+  sampling then quench with 1 GB history blocks, chunk 50, platform allocator: 4333613 / 4333614 (1024 states),
+  4333615 / 4333616 (K6144 + 256); Inception after all 4333618. The 2048-state runs are not resubmitted (decision
+  for the user). Disk 758 GB free.
+
+### More patch states overfit on grey CIFAR: loss on held-out images (2026-11-29, job 4333694)
+
+The trainer's stored "validation" loss is measured on noised TRAINING images (`train_latent.py`: `src = data`), so it
+cannot show overfitting. `heldout_loss.py` (tree folder) evaluates the same loss on 2048 training and 2048 test
+images with the same noise. K16, both patch sets with S states; change against the 64-state model (paired):
+
+| slice (t) | | 128 states | 256 | 512 | 1024 |
+|---|---|---|---|---|---|
+| 60 (1.97) | train | -48 | -106 | -183 | -289 |
+| | **test** | -14 | -12 | -9 | +13 |
+| 80 (0.96) | train | -351 | -914 | -1847 | -3134 |
+| | **test** | +103 | +402 | +990 | +1928 |
+| 90 (0.46) | train | -858 | -2136 | -4373 | -7916 |
+| | **test** | +401 | +1588 | +4296 | +9566 |
+| 99 (0.00) | train | -5271 | -13379 | -30017 | -70819 |
+| | **test** | +4224 | +17351 | +57702 | +195935 |
+
+- On training images every doubling of the states lowers the loss a lot; on held-out images it RAISES it for t <= 1,
+  more with every doubling. At t = 2 the gain on held-out images is about 10 and gone by 1024 states. The patch units
+  store the training patches (50,000 images; 1024 states = 49 images per state).
+- Even the 64-state model has a train / test gap: +87 (t = 2), +446 (t = 1), +1092 (t = 0.46), +6949 (t = 0).
+- This fits the FIDs: 128 states 76.4, 512 states 80.5 (worse than 64 states' 79.6). More capacity of this kind is not
+  the route on CIFAR; the open question is regularisation of the late slices (or more data: CelebA has 162,770 images).
+  Not yet checked: the same train / test comparison on CelebA-32 and for the tree.
+- **Gallery of the capacity scan (2026-11-29, job 4333741; I had only scored these runs, the user missed the images):**
+  `galleries/2026-11-29_cifar10-grey_capacity-scan_old-architecture_global-16-to-3072-states_patches-64-to-512-states_SDE-quench1-and-SNR-corrector-quench1`
+  (six SDE + quench rows: global 16 with patches 64 / 128 / 256 / 512, global 784 and 3072 with patches 256; three
+  SNR-corrector rows). Looked at: with the same start, every model draws the same layout in a column; more states
+  or a larger global unit add a little texture and sharper edges, no new structure and no objects. The 1024-state
+  and K6144 rows are missing until their sampling is done.
+- **Wording corrected (the user, 2026-11-29: "this is not memorization ... still failure of the model"):** what job
+  4333694 measures is a gap between the loss on training and on held-out images (the score model overfits at low
+  noise, more with more states). It does not show that samples copy training images, and most samples are blobs.
+- **K3072 + 256 states, convergence (4333751):** converged for t > 3; not at low noise: last-third change -9 (t = 1),
+  -25 (t = 0.46), -200 (t = 0.1), -1023 (t = 0), last check -89 at t = 0 (the locked K16 / 64 CIFAR run: -350 and
+  -27). Held-out loss (4333752) against K16 / 64: t = 3: -9 (train -77); t = 2: +25 (train -281); t = 1: +671; t = 0.46:
+  +2666; t = 0: +29,512 (train -19,963). The larger global unit widens the train / test gap already at t = 3.
+- **Nearest training images (job 4333768, `nn_check.py`;**
+  `galleries/2026-11-29_cifar10-grey_nearest-training-images_global-16-patches-64_vs_global-3072-patches-256_SDE_quench1`**):**
+  baseline, real test image to nearest training image: median 4.93, 5th percentile 2.77. K16 / 64: median 4.64, 1.1%
+  of the samples closer than the baseline's 5th percentile; K3072 / 256: median 4.34, 2.9%; none near-identical
+  (d < 1) in either. So no mass copying. But of the six K3072 samples closest to the training set, two are
+  recognisable near-copies of single training images (a horse under a tree, d_train 1.9 against d_test 6.2; a
+  texture image, 1.7 against 4.4): the few "sensible" images of that run include retrieved training images (16
+  training images per global state).
+- **The clean samples of K3072 + 256 states are copies of single training images (the user asked for the horse,
+  sample 61; `nn_one.py`, tree folder; figure `nearest-training-images_of_selected-clean-samples_global-3072-patches-256.png`
+  in the nearest-training-images gallery folder).** Pixel distance alone misses it (sample 61: nearest training image
+  d = 5.23, as far as a typical real test image, baseline median 4.93), because the copy has other contrast: the
+  correlation of the mean-subtracted images finds training image 45353, a white horse head on a dark ground, r = 0.94
+  (best test image 0.71): the same head, pose and outline at lower contrast. Sample 99 (letterboxed aeroplane): r = 0.92
+  with training image 36573 (test 0.71). Sample 50 (texture): d = 1.70, r = 0.93 with training image 23691 (test 0.39).
+  Three other fairly clean samples (91, 55, 79) are not copies (r 0.71-0.80, as with test images). So the few
+  recognisable images of that run are retrieved training images, not generated objects; a distance-only check
+  under-counts them.
+
+### Does the tree generalise, and how many samples are copies? (2026-11-29; jobs 4333813-16)
+
+**Held-out loss of the trees** (`heldout_loss.py`, now also for tree runs; 2048 training and 2048 test images, the same
+noise; change against the locked model, train / **test**):
+
+| t | grey CIFAR, tree | CelebA-32, tree | CelebA-32, Krotov's variant | CelebA-32, locked + 4x late steps | CelebA-32, tree + 4x late steps |
+|---|---|---|---|---|---|
+| 3.99 | -2 / **0** | -2 / **-1** | -3 / **-2** | 0 / 0 | -2 / **-1** |
+| 2.98 | -15 / **-14** | -16 / **-11** | -18 / **-16** | 0 / 0 | -16 / **-11** |
+| 1.97 | -62 / **-36** | -56 / **-49** | -58 / **-52** | 0 / 0 | -56 / **-49** |
+| 0.96 | -49 / **+56** | -72 / **-49** | -78 / **-42** | 0 / 0 | -72 / **-49** |
+| 0.46 | -35 / **+162** | -79 / **-17** | -81 / **-38** | -157 / **-144** | -253 / **-153** |
+| 0.00 | +223 / **+925** | -225 / **+223** | -142 / **+233** | -4100 / **-2904** | -4415 / **-2663** |
+
+- **The tree's gain is real modelling where the layout is decided:** on held-out images the loss falls for t >= 2 on
+  CIFAR and for t >= 0.5 on CelebA-32, by almost as much as on training images. At the lowest noise it does not
+  generalise (CIFAR from t = 1 down; CelebA-32 only at t = 0).
+- **Better late-slice convergence generalises on CelebA-32** (162,770 images): -2,900 on held-out images at t = 0.
+  Train / test gap of the locked model at t = 0: CelebA-32 +1,895, grey CIFAR +6,949 (50,000 images).
+
+**Copies of training images** (`count_copies.py`: a copy = the sample's best correlation with a training image is
+>= 0.90 and at least 0.10 above its best with any test image; 2000 samples per set; galleries
+`galleries/2026-11-29_cifar10-grey_copies-of-training-images_all-finished-runs` and, in the tree folder,
+`out/galleries/2026-11-29_celeba32_copies-of-training-images_locked-vs-tree`):
+
+| set | copies | best training correlation >= 0.90 |
+|---|---|---|
+| CIFAR real test images (baseline; CIFAR's train and test sets share near-duplicates) | 1.85% | 3.20% |
+| CIFAR K16, patches 64 / 128 / 256 / 512; with corrector; + J on top; tree; tree with corrector | 0.00% each | 0.30-0.70% |
+| CIFAR K784, patches 64 and 256 | 0.05% (1 sample) each | 0.45-0.55% |
+| CIFAR K3072, patches 256 | **0.55% (11 samples)** | 1.60% |
+| CelebA-32 real test images (baseline) | 0.35% | 15.7% |
+| CelebA-32 locked; with corrector; tree; tree + 4x late steps | 0.00% each | 7.6-9.6% |
+
+- No copies at all with the 16-state global unit, whatever the patch size, and none on CelebA-32. Copies appear only
+  with a large global unit (1 of 2000 at K784, 11 of 2000 at K3072), and stay rarer than near-duplicates between
+  CIFAR's own test and training sets. So the scan's models do not memorise images; the K3072 run's readable samples
+  are those 11.
+- **Do 4 x late steps generalise on grey CIFAR? Yes for K16 (job 4333839, held-out images, change against the K16
+  model with the paper's steps, train / test):** t = 0.71: -40 / **-30**; 0.46: -193 / **-118**; 0.25: -483 / **-274**;
+  0.10: -1264 / **-630**; 0: -3575 / **-911**. About half of the training gain arrives on held-out images. (K784 is
+  worse than K16 on held-out images at every late slice, +105 to +1201, with either step count.)
+- **Launched 2026-11-29 10:45: the K16 tree on grey CIFAR with 4 x the steps in slices 85-99** (continued from the
+  tree run with `--init-from`): training **4333847** (about 16 h), sampling 4333848, SNR corrector 4333849, Inception
+  4333850 (2 x 2 of locked / tree x paper / 4 x late steps, with and without corrector), held-out loss 4333851,
+  convergence 4333852, copies 4333853, gallery 4333854
+  (tree folder, `out/galleries/2026-11-29_cifar10-grey_K16-64-states_exact_locked-vs-tree_paper-steps-vs-4x-steps-in-slices-85-99_SDE-quench1-and-SNR-corrector-quench1`).
+
+### Grey CIFAR capacity scan: table of 2026-11-29 19:15 (Inception 4334892)
+
+| global unit | 16x16 patch units (25) | 8x8 patch units (169) | third set | SDE + quench 1 | SNR corrector + quench 1 |
+|---|---|---|---|---|---|
+| 16 states | 64 states | 64 states | | 79.63 (0.99) | 71.19 (0.65) |
+| 784 | 64 | 64 | | 77.45 (0.56) | 69.05 (0.67) |
+| 16 | 128 | 128 | | 76.42 (0.97) | 68.67 (0.63) |
+| 16 | 256 | 256 | | 76.88 (0.77) | quench done, to be scored |
+| 16 | 256 | 256 | 4x4 every 2 px, 225 units, 64 states | 76.91 (0.50) | quench done, to be scored |
+| 784 | 256 | 256 | | 75.31 (0.75) | 68.46 (0.41) |
+| 3072 | 256 | 256 | | 75.38 (0.88) | 68.67 (0.39) |
+| 16 | 512 | 512 | | 80.54 (0.80) | 75.47 (0.78) |
+| (tree, 16 states) | 64 | 64 | | 73.17 (0.68) | **66.00** (1.11) |
+
+Every old-architecture model lands at 75-81 without and 68-75 with the corrector: no gain beyond 128 states, a loss at
+512 states with either sampler, nothing from the 4x4 set, about 1.5 from a large global unit. The tree at the locked
+size is better than all of them. Still sampling: 1024 states (4333613, 1900 of 2000 at 19:12; quench 4333614) and
+K6144 + 256 (sampled; quench 4333616 waiting for a GPU); final table 4333935, gallery 4333936. The CIFAR tree with
+4 x late steps (4333847) was at slice 91 of 99.
+
+### RESULTS 2026-11-30: grey CIFAR, the complete capacity scan and the tree with 4 x late steps
+
+**Capacity scan, old architecture (Inception 4333935; gallery 4333936,**
+`galleries/2026-11-29_cifar10-grey_capacity-scan-complete_old-architecture_global-16-to-6144-states_patches-64-to-1024-states_SDE-quench1`**):**
+
+| global unit | patch states (both sets) | third set | SDE + quench 1 | SNR corrector + quench 1 |
+|---|---|---|---|---|
+| 16 | 64 | | 79.63 (0.99) | 71.19 (0.65) |
+| 16 | 128 | | 76.42 (0.97) | 68.67 (0.63) |
+| 16 | 256 | | 76.88 (0.77) | 69.92 (0.69) |
+| 16 | 256 | 4x4, 225 units, 64 states | 76.91 (0.63) | 70.02 (0.81) |
+| 16 | 512 | | 80.54 (0.80) | 75.47 (0.78) |
+| 16 | 1024 | | **89.94** (0.79) | not sampled |
+| 784 | 64 | | 77.45 (0.56) | 69.05 (0.67) |
+| 784 | 256 | | 75.31 (0.75) | 68.46 (0.41) |
+| 3072 | 256 | | 75.38 (0.88) | 68.67 (0.39) |
+| 6144 | 256 | | 73.92 (0.76) | not sampled |
+
+More patch states: best at 128-256, then clearly worse (512: 80.5; 1024: 89.9). A larger global unit: a slow gain
+(79.6 -> 77.5 -> 75.3 at 256 states -> 75.4 -> 73.9 at K6144). Gallery looked at: the same layout in every row of a
+column; the 1024-state row is the roughest (speckle, washed shapes). No phase transition.
+
+**The 2 x 2 on grey CIFAR, K16 / 64 states (Inception 4333850; gallery 4333854, tree folder,**
+`out/galleries/2026-11-29_cifar10-grey_K16-64-states_exact_locked-vs-tree_paper-steps-vs-4x-steps-in-slices-85-99_SDE-quench1-and-SNR-corrector-quench1`**):**
+
+| | paper steps: SDE / corrector | 4 x steps in slices 85-99: SDE / corrector |
+|---|---|---|
+| locked | 79.63 (0.99) / 71.19 (0.65) | 77.95 (0.66) / 70.40 (0.79) |
+| tree | 73.17 (0.64) / 66.00 (0.87) | 72.24 (0.73) / **65.79** (0.66) |
+
+- The tree gains 5-6.5 FID in every cell; 4 x late steps gain 0.2-1.7 (within about one sd on the tree). The tree at
+  the locked size is better than every model of the capacity scan.
+- Training of the continuation 4333847 took 16.9 h. Convergence (4333852): last-check change at t = 0 -3 (was -26).
+- Held-out loss (4333851), against the locked model with the paper's steps, test images: tree with 4 x late steps
+  +32 (t = 0.46), -22 (0.25), -52 (0.10), +451 (t = 0); the locked model with 4 x late steps -118, -274, -630, -911.
+  So at low noise the tree still generalises worse than the locked model on CIFAR, although its samples are better:
+  its gain comes from t >= 2 (-36 on held-out images there).
+- Copies (4333853): 0 of 2000 with either sampler.
+- **2026-11-30: the two half-trained 2048-state run folders deleted on the user's OK** (`cifar32g_K16_...S2048...` and
+  `cifar32g_K3072_...S2048...`: 55 slices each, no DONE marker, no samples; their trainings ran out of GPU memory at
+  slice 55).

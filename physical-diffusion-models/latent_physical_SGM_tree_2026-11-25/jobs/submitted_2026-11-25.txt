@@ -18,3 +18,8 @@ trainer test 4320044
 B. TREE CelebA-32, Krotov's variant (top unit without pixel couplings): train 4320050 sample 4320051 inception 4320052 diagnostic 4320053 convergence 4320054
 TREE CelebA-64 evaluation: sample 4328130, dwell 0.3 4328131, inception 4328132 / 4328133, diagnostic 4328134, convergence 4328135
 lag test 4328297
+held-out loss job 4333694
+convergence 4333751, held-out loss 4333752
+held-out: CIFAR tree 4333813, CelebA-32 4333814; copies: CIFAR 4333815, CelebA-32 4333816
+held-out, CIFAR 4x late steps: 4333839
+TREE grey CIFAR + 4x late steps: train 4333847, sample 4333848, corrector 4333849, inception 4333850, held-out 4333851, convergence 4333852, copies 4333853, gallery 4333854
