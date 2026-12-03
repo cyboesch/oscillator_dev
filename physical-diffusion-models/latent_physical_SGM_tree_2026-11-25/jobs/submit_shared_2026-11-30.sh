@@ -20,7 +20,7 @@ evals() {   # tag run trainjob
      K16_locked_SNR-corrector_quench1=/physical-diffusion-models/out/latent_physical_SGM/$LOCKED/samples/sde_base_n2000_corr2x0.16_q1.npy \
      K16_tree_SDE_quench1=$TREE/samples/sde_base_n2000_q1.npy K16_tree_SNR-corrector_quench1=$TREE/samples/sde_base_n2000_corr2x0.16_q1.npy \
      K16_${tag}_SDE_quench1=$run/samples/sde_base_n2000_q1.npy K16_${tag}_SNR-corrector_quench1=$run/samples/sde_base_n2000_corr2x0.16_q1.npy)
-  local h=$(sbatch --parsable --time=01:00:00 --mem=64G --dependency=afterok:$j --job-name=shared_heldout_$tag jobs/run_gpu.sh heldout_loss.py locked=$LOCKED tree=$TREE $tag=$run --slices 20 40 60 80 85 90 94 97 99)
+  local h=$(sbatch --parsable --time=01:00:00 --mem=64G --dependency=afterok:$j --job-name=shared_heldout_$tag jobs/run_gpu.sh heldout_loss.py locked=$LOCKED tree=$TREE $tag=$run --slices "20 40 60 80 85 90 94 97 99")
   local k=$(sbatch --parsable --time=01:00:00 --mem=64G --dependency=afterany:$c --job-name=shared_copies_$tag jobs/run_gpu.sh count_copies.py --problem cifar32g --out /physical-diffusion-models/latent_physical_SGM_tree_2026-11-25/out/galleries/2026-11-30_cifar10-grey_copies-of-training-images_${tag} \
      ${tag}_SDE=/physical-diffusion-models/latent_physical_SGM_tree_2026-11-25/out/$run/samples/sde_base_n2000_q1.npy ${tag}_SNR-corrector=/physical-diffusion-models/latent_physical_SGM_tree_2026-11-25/out/$run/samples/sde_base_n2000_corr2x0.16_q1.npy)
   echo "sample $s corrector $c inception $i held-out $h copies $k"

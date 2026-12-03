@@ -27,6 +27,7 @@ import tree_model as tm  # noqa: E402
 lm = tm.lm
 T = lm.TEMP
 KEYS = ("theta", "W", "b", "Q", "wl", "bl")
+HARM = ("V", "c")                                # harmonic modes (train_latent.py --harmonic), if the run has them
 
 
 def find(run):
@@ -45,7 +46,7 @@ def slice_params(run_dir, k):
     f = os.path.join(run_dir, "slices", f"slice_{k:03d}.npz")
     if os.path.exists(f):
         with np.load(f) as z:
-            return {n: z[n] for n in z.files if n in KEYS or n in tm.J_KEYS or any(n in ks for ks in lm.PATCH_SETS)}
+            return {n: z[n] for n in z.files if n in KEYS or n in HARM or n in tm.J_KEYS or any(n in ks for ks in lm.PATCH_SETS)}
     if run_dir not in _HIST:
         with np.load(os.path.join(run_dir, "hidden_history.npz")) as z:
             _HIST[run_dir] = ({n: np.asarray(z[n]) for n in z.files if n != "t"},
@@ -87,6 +88,7 @@ def main():
             z = slice_params(run, k)
             on = [c.get("patch_on_slice") or 0, c.get("patch2_on_slice") or 0, c.get("patch2_on_slice") or 0]
             p = {n: jnp.asarray(z[n]) for n in KEYS}
+            p.update({n: jnp.asarray(z[n]) for n in HARM if n in z})   # lm's loss adds the modes when 'V' is present
             tree = False
             for i, ks in enumerate(lm.PATCH_SETS):
                 if ks[0] in z and k >= on[i]:
@@ -94,6 +96,8 @@ def main():
                     if tm.J_KEYS[i] in z:
                         p[tm.J_KEYS[i]] = jnp.asarray(z[tm.J_KEYS[i]], jnp.float64)
                         tree = True
+            if tree and 'V' in p:
+                raise SystemExit(f'{label}: a tree run with harmonic modes is not supported')
             f = jax.jit(tm.make_tree_loss_per_sample(vis, T, True) if tree
                         else lm.make_loss_per_sample(vis, T, int(c["K"]), "potts", True))
             v = {s: np.concatenate([np.asarray(f(p, X[i:i + args.chunk])) for i in range(0, args.n, args.chunk)]) for s, X in sets.items()}

@@ -7277,3 +7277,211 @@ Code, tests and the job table are in the tree folder's README, section "Shared p
 Submitted on grey CIFAR (K16, locked patch geometry, seed 1): A 64 shared states (train 4341814), B 256 (4341820),
 C 1024 (4341821), D 64 with the tree (4341822), each with samples, corrector set, Inception FID, held-out loss and
 copy count chained. No results yet.
+
+### Shared patch dictionary on grey CIFAR: first results (2026-12-01 09:15; runs A, B of the tree folder's README)
+
+One dictionary of patch templates per set for all positions (`train_tree.py --patch-shared`, branch
+`shared_patch_dictionary`; trainings 4341814 / 4341820; Inception 4341817 / 4341842; floor 13.74):
+
+| model (K16, seed 1) | patch couplings | SDE + quench 1 | SNR corrector + quench 1 | copies of 2000 |
+|---|---|---|---|---|
+| per position, 64 states (locked) | 2.20 M | 79.63 (0.99) | 71.19 (0.65) | 0 |
+| per position, 256 states | 8.81 M | 76.88 | 69.92 | 0 |
+| per position, 64 states, tree | 2.20 M + J | 73.17 (0.52) | **66.00** (0.58) | 0 |
+| **shared, 64 states (A)** | 0.04 M | 93.07 (0.78) | 84.30 (1.10) | 0 |
+| **shared, 256 states (B)** | 0.16 M | 77.47 (0.83) | 71.09 (0.58) | 0 |
+
+Loss on held-out test images against the locked model (negative = better; `heldout_loss.py`, 2048 images, 4343597 / 4343598),
+and the train / test gap of each model:
+
+| t | 3.99 | 2.98 | 1.97 | 0.96 | 0.71 | 0.45 | 0.25 | 0.10 | 0 |
+|---|---|---|---|---|---|---|---|---|---|
+| tree (per position) | -0.4 | -13.9 | -35.5 | +55.7 | +102 | +162 | +247 | +470 | +925 |
+| shared, 64 states | -0.4 | +30.5 | +34.1 | +22.2 | +4.0 | -68.6 | -369 | -1336 | -4869 |
+| shared, 256 states | -0.9 | +0.9 | -58.3 | -335 | -510 | -939 | -1873 | -4082 | -10332 |
+| gap, locked | 2 | 20 | 87 | 446 | 626 | 1092 | 1942 | 3511 | 6949 |
+| gap, shared 64 states | 2 | 18 | 13 | 16 | -10 | 18 | 52 | 128 | 448 |
+| gap, shared 256 states | 2 | 13 | 21 | 37 | 34 | 78 | 178 | 399 | 1259 |
+
+What this shows:
+- **The shared dictionary removes the train / test gap** (t = 0: 6949 -> 448 at 64 states, 1259 at 256) and with 256
+  states gives a far better loss on held-out images than any per-position model at every t <= 2 (t = 0: -10332; the
+  per-position models got worse on held-out images with every doubling of states). With 256 shared states the loss
+  on TRAINING images is also better than the locked model's for t <= 0.25 (t = 0: -4643), with 14 times fewer patch
+  couplings.
+- **The samples do not follow.** 64 shared states are clearly worse (93.1 / 84.3 against 79.6 / 71.2); 256 shared
+  states equal the locked model (77.5 / 71.1; SDE 2.2 better, about 2 sd; corrector equal) and the per-position
+  256-state model (76.9 / 69.9), and stay behind the tree (73.2 / 66.0).
+- The FIDs line up with the held-out loss at t = 3, not at low noise: shared 64 +30 -> 93.1; locked 0 -> 79.6;
+  shared 256 +1 -> 77.5; tree -14 -> 73.2 (four points; a pattern, not a proof). At t = 3 the image is a layout, and
+  a better dictionary of local templates does not help with that; the tree does.
+- Gallery looked at (`out/galleries/2026-12-01_cifar10-grey_K16_shared-patch-dictionary-64-and-256-states_vs_per-position-dictionaries-64-states_locked-and-tree_SDE-quench1-and-SNR-corrector-quench1`,
+  4346805; the first one with A only: 4341861): the same layout in every row of a column; the 64-state shared row is
+  the most broken up (speckle, fragments), the 256-state shared row looks like the locked row. No objects in any row.
+- Cost: A trained in 1 h 29 min, B in 3 h 51 min; sampling 2000 images took 20 / 31 min with the compact sampler
+  (per-position 256 states: 4.5 h for the corrector set). Its start check passed on run A (rel. 7.9e-16; skipped for
+  B, whose per-position history is above the limit).
+- Copies: none in A or B.
+
+C (1024 shared states, 4341821) and D (64 shared states with the tree, 4341822) are still training.
+
+### Shared patch dictionary: CIFAR with tree / 1024 states, and CelebA-32 (2026-12-01 14:15; details in the tree folder's README)
+
+**Grey CIFAR (K16, seed 1, n = 2000; Inception 4341825; floor 13.74):**
+
+| model | SDE + quench 1 | SNR corrector + quench 1 | held-out loss vs locked at t = 2.98 / 1.97 / 0.96 / 0 | train / test gap at t = 0 |
+|---|---|---|---|---|
+| per position, 64 states (locked) | 79.63 | 71.19 | 0 / 0 / 0 / 0 | 6949 |
+| per position, 64 states, tree | 73.17 | **66.00** | -14 / -36 / +56 / +925 | 7650 |
+| shared, 64 states (A) | 93.07 | 84.30 | +31 / +34 / +22 / -4869 | 448 |
+| shared, 64 states, tree (D) | 90.38 (0.66) | 80.26 (0.61) | +12 / +1 / +60 / -3988 | 1297 |
+| shared, 256 states (B) | 77.47 | 71.09 | +1 / -58 / -335 / -10332 | 1259 |
+| shared, 1024 states (C) | sampling done, FID pending | corrector running | -9 / -96 / -528 / -12750 | 4357 |
+
+- D: the tree helps the 64-state shared dictionary by 2.7 (SDE) and 4.0 (corrector), less than it helps the
+  per-position model (6.5 / 5.2), and the result stays far behind the locked model: a tree does not repair a
+  dictionary that is too small. Copies: 0 (4341827). Training 13 h 43 min.
+- C (held-out 4343599): the loss on held-out images keeps improving with more shared states at every t (t = 0:
+  -4869 -> -10332 -> -12750), now also at t = 3 (-9, the first shared model better than the locked one there).
+  The gap grows again (4357 at t = 0) but stays below the locked model's. Training 13 h 31 min; SDE sampling 1 h 25.
+- E (tree on 256 shared states, 4346811): past slice 55 (GPU memory holds); 27 min per slice from there, so about
+  another 22 h (finish around 12-02 noon).
+
+**CelebA-32 (K16, seed 1, n = 2000; Inception 4346820, 4346826; floor 6.43):**
+
+| model | SDE + quench 1 | SNR corrector + quench 1 | held-out loss vs locked at t = 2.98 / 1.97 / 0.96 / 0 | train / test gap at t = 0 |
+|---|---|---|---|---|
+| per position, 64 states (locked) | 20.20 | 19.95 | 0 / 0 / 0 / 0 | 1895 |
+| per position, 64 states, tree | **18.28** | - | -11 / -49 / -49 / +223 | 2343 |
+| shared, 64 states | 36.04 (0.58) | 32.14 (0.43) | +48 / +210 / +805 / +5912 | -273 |
+| shared, 256 states | 27.13 (0.40) | 26.63 (0.30) | +14 / +71 / +306 / -1604 | -108 |
+
+- On aligned faces a shared dictionary is clearly worse: +16 FID at 64 states, +7 at 256. The held-out loss is worse
+  than the locked model's at every noise level except t = 0 with 256 states. The train / test gap is gone here too,
+  but on CelebA-32 the locked model's gap was small to begin with (1895 against 6949 on CIFAR).
+- Gallery looked at (4346834, `out/galleries/2026-12-01_celeba32_K16_shared-patch-dictionary-64-and-256-states_vs_per-position-dictionaries-64-states_locked-and-tree_SDE-quench1-and-SNR-corrector-quench1`):
+  the same face in every row of a column; with the shared dictionary eyes, mouths and face outlines are rougher and
+  more often misplaced or doubled (64 states worst); 256 states are closer to the locked row but still visibly worse.
+- Copies: 0 in both (4346822, 4346828; real test images meet the criterion in 0.35% on CelebA-32).
+- Training 1 h 26 min (64 states) and 3 h 43 min (256 states).
+
+**Reading so far.** The shared dictionary does what it was built for on unaligned images (CIFAR: no overfitting, more
+states keep helping on held-out images) and costs quality where position matters (CelebA). On CIFAR the FID has so
+far followed the held-out loss around t = 3, so C (-9 there) and E are the runs that say whether this turns into
+better samples.
+
+**Delay sweep (CelebA-32 tree):** tau2 = 0.1 and 0.3 sampled (2 h 40 min, 1 h 22 min); 0.03 finishes about 16:00,
+0.01 about 21:45 (limit 22:04). **0.003 cancelled (4346877):** 3.3 h per chunk of 250, 26 h for 2000 against a 12 h
+limit (the delay equation is stiff at small tau2); the 16-trajectory test of 11-28 already showed it reproduces the
+usual samples. Inception 4346882 runs after the last one; gallery 4347528 (replaces 4346883).
+CIFAR gallery of all shared runs so far: 4347529 (after C's corrector set).
+
+### Shared dictionary, 1024 states on grey CIFAR = 74.30 / 69.21, and the assessment of CIFAR (2026-12-01 14:35)
+
+Inception 4341847, copies 4341849, gallery 4347529
+(`out/galleries/2026-12-01_cifar10-grey_K16_shared-patch-dictionary-64-256-1024-states_and-64-states-with-tree_vs_per-position-dictionaries_locked-and-tree_SDE-quench1-and-SNR-corrector-quench1`):
+
+| model (grey CIFAR, K16) | SDE + quench 1 | SNR corrector + quench 1 | held-out loss vs locked at t = 2.98 |
+|---|---|---|---|
+| shared, 64 states | 93.07 | 84.30 | +31 |
+| shared, 64 states, tree | 90.38 | 80.26 | +12 |
+| per position, 64 states (locked) | 79.63 | 71.19 | 0 |
+| shared, 256 states | 77.47 | 71.09 | +1 |
+| **shared, 1024 states (C)** | **74.30** (1.00) | **69.21** (0.80) | -9 |
+| per position, 64 states, tree | 73.17 | 66.00 | -14 |
+
+- 1024 shared states: 5.3 (SDE) and 2.0 (corrector) better than the locked model, just behind the tree. Each factor
+  of 4 in shared states gave -15.6, then -3.2 (SDE): the gain is flattening. Copies: 0.
+- Six models now order by their held-out loss at t = 3 almost exactly as by FID (only locked / shared 256 swap,
+  within noise). The large gains at low noise (t = 0: -12750 for 1024 states) do not show in the samples.
+- Gallery looked at: the same layouts in every row of a column, in all twelve rows; the 1024-state rows look like
+  the locked rows; no objects anywhere.
+
+**Assessment given to the user (2026-12-01 afternoon, my opinion; the user asked whether to give up on CIFAR).**
+Every lever moved grey CIFAR within 66-93 and no gallery changed in kind: SNR corrector -5 to -8, tree -6.5,
+1024 shared states -5, K 16 -> 6144 -6, more per-position states -3, longer late training -1 to -2. Reading: all
+hidden units are choices among templates; that suits aligned images and not unaligned natural images, where the
+coarse content varies continuously and objects are compositions. Proposed: no more capacity runs; CIFAR is not a
+result for this paper; a bounded set of last tests that each address a different cause, all with existing code:
+(1) `sample_latent.py --oracle-start K` on CIFAR (where along the reverse process is the quality lost);
+(2) continuous hidden modes, `train_latent.py --harmonic R` (built 11-12, no gain on MNIST where the data are
+clustered, never run on natural images, whose coarse content is close to Gaussian); (3) bond units of the review
+folder on CIFAR; (4) run E. Depth with hidden-hidden couplings that must be simulated (Krotov's network proper)
+is the route I believe in for objects, and it is a separate project with another learning rule. Awaiting the
+user's decision; nothing of (1)-(3) submitted.
+
+### Tree on 256 shared states (grey CIFAR best: 61.66), delay sweep on CelebA-32, oracle starts submitted (2026-12-03 05:15)
+
+**E = the tree on 256 shared states, grey CIFAR (train 4346811, 28 h 27 min; Inception 4346814; held-out 4346815;
+copies 4346816; gallery 4378573,**
+`out/galleries/2026-12-03_cifar10-grey_K16_best-model_tree-on-shared-patch-dictionary-256-states_vs_locked_tree_shared-256_shared-1024_SDE-quench1-and-SNR-corrector-quench1`**):**
+
+| model (grey CIFAR, K16) | SDE + quench 1 | SNR corrector + quench 1 | held-out loss vs locked at t = 2.98 / 1.97 / 0.96 / 0 |
+|---|---|---|---|
+| per position, 64 states (locked) | 79.63 | 71.19 | 0 / 0 / 0 / 0 |
+| per position, 64 states, tree | 73.17 | 66.00 | -14 / -36 / +56 / +925 |
+| shared, 256 states | 77.47 | 71.09 | +1 / -58 / -335 / -10332 |
+| shared, 1024 states | 74.30 | 69.21 | -9 / -96 / -528 / -12750 |
+| **shared, 256 states, tree (E)** | **69.17** (0.81) | **61.66** (0.43) | -11 / -66 / -198 / -7900 |
+
+- The two gains add: the tree takes the 256-state shared dictionary from 77.5 / 71.1 to 69.2 / 61.7 (-8.3 / -9.4;
+  on per-position dictionaries the tree gave -6.5 / -5.2). 61.66 is the best grey CIFAR number so far (-4.3 on the
+  per-position tree, -9.5 on the locked model with corrector).
+- Held-out loss: better than the locked model at every noise level, the first model with that property (the
+  per-position tree was worse for t <= 1).
+- Copies: 0 of 2000 with either sampler.
+- Gallery looked at: the same layouts as every other row; shapes a little more defined in the E rows; still no
+  objects. The number moved, the kind of image did not.
+
+**Delay sweep on the CelebA-32 tree (sanity check; Inception 4346882; gallery 4347528,**
+`out/galleries/2026-12-01_celeba32_tree-trained-jointly_patch-layer-with-delay-0.01-to-0.3_nothing-retrained_SDE-quench1`**):**
+
+| patch-layer delay tau2 | none | 0.01 | 0.03 | 0.1 | 0.3 |
+|---|---|---|---|---|---|
+| Inception FID (SDE + quench 1) | 18.28 | 19.31 | 22.01 | 32.96 | 68.81 |
+
+Monotonically worse with the delay, as the user and I expected for a model trained with instantaneous hidden layers.
+A delay of 0.01 already costs 1 FID (the pixels' fastest relaxation time is about 0.03). Sampling time grows as the
+delay shrinks (stiff): 1.4 h at 0.3, 11.6 h at 0.01. Nothing here speaks to a model trained with the delay.
+
+**Oracle starts on grey CIFAR (submitted 2026-12-03 05:10 on the user's go).** `--oracle-start K`: the reverse process
+starts at slice K from noised TRAINING images (the exact forward distribution at t_K; the same 2000 images and noise
+for every K and model) and the model runs from t_K to 0; SDE + quench 1, n = 2000. Locked model and per-position tree:
+
+| slice K (t_K) | 20 (3.99) | 40 (2.98) | 50 (2.47) | 60 (1.97) | 70 (1.46) | 80 (0.96) | 90 (0.45) |
+|---|---|---|---|---|---|---|---|
+| locked | 4378557 | 4378559 | 4378561 | 4378563 | 4378565 | 4378567 | 4378569 |
+| tree | 4378558 | 4378560 | 4378562 | 4378564 | 4378566 | 4378568 | 4378570 |
+
+Inception 4378571; gallery 4378572:
+`out/galleries/2026-12-03_cifar10-grey_K16-64-states_oracle-start_reverse-process-started-from-noised-training-images-at-t-3.99-to-0.45_locked-and-tree_SDE-quench1`.
+Reading rule: FID against t_K shows above which noise level the model's own reverse process loses the quality.
+
+### Principal-component (harmonic) hidden modes on grey CIFAR: three runs submitted (2026-12-03 05:40; details in the tree folder's README)
+
+**Idea (the user, 2026-12-03): a linear encoder / decoder, tried with principal components.** Version 1 = the
+principal components as coordinates, all noise levels unchanged: the model gets R hidden oscillators along the R
+strongest principal directions of the data (summed out exactly, F_h = -1/2 sum_j (v_j . x + c_j)^2), which give it
+the smooth, nearly Gaussian part of the images that on-site terms plus neighbour springs cannot represent at
+intermediate noise. This is the locked trainer's `--harmonic R` (built 2026-11-12; no gain on MNIST, never run on
+natural images). Settings as in the reviewed MNIST runs: `--harmonic-ref within --harmonic-lr-tmin 1`
+(the reference counts only the covariance the 16 prototypes do not carry). Locked recipe otherwise (K16,
+per-position 64-state patches, no tree), via `train_tree.py` so that the runs live in this folder's `out/`.
+
+Data statistics of grey CIFAR (job 4378641, `make_data_stats.py`; cache `out/latent_physical_SGM/data_stats/cifar32g.npz`):
+eigenvalues 307 / 126 / 41 / 8.0 / 1.29 / 0.16 for components 1 / 2 / 4 / 16 / 64 / 256 (pixel variance 1); the
+first 1 / 4 / 16 / 64 / 256 components hold 30.4 / 54.3 / 74.4 / 88.5 / 97.2 % of the variance.
+
+| R (modes) | train | sample / corrector | Inception | held-out | copies |
+|---|---|---|---|---|---|
+| 64 | 4378642 | 4378643 / 4378644 | 4378645 | 4378646 | 4378647 |
+| 256 | 4378648 | 4378649 / 4378650 | 4378651 | 4378652 | 4378653 |
+| 1024 (the full rotation) | 4378654 | 4378655 / 4378656 | 4378657 | 4378658 | 4378659 |
+
+Gallery 4378660: `out/galleries/2026-12-03_cifar10-grey_K16-64-states_locked-recipe_plus-principal-component-hidden-modes-64-256-1024_SDE-quench1-and-SNR-corrector-quench1`
+(also linked in the main folder `out/latent_physical_SGM/galleries/`, as all December galleries since 12-03).
+To compare with: locked 79.63 / 71.19 (SDE / corrector). Run names `cifar32g_K16_..._mixst_harmonic<R>within_patch16s4S64on10+patch8s2S64on55_seed1`.
+`heldout_loss.py` now passes a run's harmonic modes (members V, c) to the loss (it dropped them before; no earlier
+run had any). Scheduler estimates for the trainings: 12-04 19:00 to 12-05 01:00 (worst case).
+Decision rule agreed with the user: if this helps, put it under the tree on shared patches and check a truncated
+version (a true reduced latent space); if not, drop the linear encoder idea.

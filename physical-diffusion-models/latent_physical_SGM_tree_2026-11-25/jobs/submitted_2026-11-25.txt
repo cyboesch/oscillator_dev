@@ -33,3 +33,46 @@ model test 4341830, shared sampler test 4341831
 B. shared 256 states, evaluation: sample 4341840 corrector 4341841 inception 4341842 held-out 4341843 copies 4341844
 C. shared 1024 states, evaluation: sample 4341845 corrector 4341846 inception 4341847 held-out 4341848 copies 4341849
 A. gallery (locked / shared 64 / tree): 4341861
+held-out resubmitted (--slices must be one quoted string; 4341818 failed on that, 4341826 / 4341843 / 4341848 cancelled): A 4343597, B 4343598, C 4343599, D 4343600
+gallery locked / shared 64 / shared 256 / tree: 4346805
+E. shared dictionary, 256 states, with tree: train 4346811 sample 4346812 corrector 4346813 inception 4346814 held-out 4346815 copies 4346816
+--- shared patch dictionary on CelebA-32 (2026-12-01)
+CelebA-32, shared dictionary, 64 states, no tree: train 4346817 sample 4346818 corrector 4346819 inception 4346820 held-out 4346821 copies 4346822
+CelebA-32, shared dictionary, 256 states, no tree: train 4346823 sample 4346824 corrector 4346825 inception 4346826 held-out 4346827 copies 4346828
+CelebA-32 gallery (locked / shared 64 / shared 256 / tree): 4346834
+--- patch-layer delay sweep, CelebA-32 tree (2026-12-01; sanity check, the user's go)
+delay 0.003: 4346877
+delay 0.01: 4346878
+delay 0.03: 4346879
+delay 0.1: 4346880
+delay 0.3: 4346881
+inception 4346882, gallery 4346883
+delay 0.003 (4346877) cancelled: 3.3 h per chunk of 250, 26 h for 2000, limit 12 h; gallery 4346883 replaced by 4347528 (without 0.003)
+CIFAR gallery of all shared runs so far: 4347529
+convergence report, CelebA-32 shared runs: 4347544
+again (slices quoted): 4347547
+--- oracle starts on grey CIFAR (2026-12-03; the user's go): reverse process started from noised training images at slice K
+oracle start slice 20 (t = 3.99): locked 4378557, tree 4378558
+oracle start slice 40 (t = 2.98): locked 4378559, tree 4378560
+oracle start slice 50 (t = 2.47): locked 4378561, tree 4378562
+oracle start slice 60 (t = 1.97): locked 4378563, tree 4378564
+oracle start slice 70 (t = 1.46): locked 4378565, tree 4378566
+oracle start slice 80 (t = 0.96): locked 4378567, tree 4378568
+oracle start slice 90 (t = 0.45): locked 4378569, tree 4378570
+inception 4378571, gallery 4378572
+gallery with E: 4378573
+oracle starts resubmitted with a 1 h 30 limit (4378557-72 cancelled before they started: with 4 h limits the scheduler planned them one after another until 12-05)
+oracle start slice 20 (t = 3.99): locked 4378580, tree 4378581
+oracle start slice 40 (t = 2.98): locked 4378582, tree 4378583
+oracle start slice 50 (t = 2.47): locked 4378584, tree 4378585
+oracle start slice 60 (t = 1.97): locked 4378586, tree 4378587
+oracle start slice 70 (t = 1.46): locked 4378588, tree 4378589
+oracle start slice 80 (t = 0.96): locked 4378590, tree 4378591
+oracle start slice 90 (t = 0.45): locked 4378592, tree 4378593
+inception 4378594, gallery 4378595
+--- principal-component (harmonic) hidden modes on grey CIFAR, locked recipe (2026-12-03; the user's go: 'version 1')
+data statistics cache: 4378641
+64 modes: train 4378642 sample 4378643 corrector 4378644 inception 4378645 held-out 4378646 copies 4378647
+256 modes: train 4378648 sample 4378649 corrector 4378650 inception 4378651 held-out 4378652 copies 4378653
+1024 modes: train 4378654 sample 4378655 corrector 4378656 inception 4378657 held-out 4378658 copies 4378659
+gallery 4378660 (linked into the main galleries folder)
