@@ -76,3 +76,50 @@ data statistics cache: 4378641
 256 modes: train 4378648 sample 4378649 corrector 4378650 inception 4378651 held-out 4378652 copies 4378653
 1024 modes: train 4378654 sample 4378655 corrector 4378656 inception 4378657 held-out 4378658 copies 4378659
 gallery 4378660 (linked into the main galleries folder)
+principal-component runs trained (4378642 1 h 34, 4378648 1 h 35, 4378654 1 h 48); evaluation resubmitted with 2 h limits (4378643-60 cancelled while pending, scheduler estimates were 12-04 15:20+)
+64 modes: sample 4380008 corrector 4380009 inception 4380010 held-out 4380011 copies 4380012
+256 modes: sample 4380013 corrector 4380014 inception 4380015 held-out 4380016 copies 4380017
+1024 modes: sample 4380018 corrector 4380019 inception 4380020 held-out 4380021 copies 4380022
+gallery 4380023
+--- 8x8 patch set switched on earlier, grey CIFAR, locked recipe otherwise (2026-12-03; the user's idea)
+8x8 set from slice 30 (t = 3.48): train 4380092 sample 4380093 corrector 4380094 inception 4380095 held-out 4380096 copies 4380097
+8x8 set from slice 10 (t = 4.49): train 4380098 sample 4380099 corrector 4380100 inception 4380101 held-out 4380102 copies 4380103
+gallery 4380104
+--- oracle starts from HELD-OUT test images, grey CIFAR (2026-12-03; the user asked): sample_oracle_heldout.py
+held-out oracle start slice 20 (t = 3.99): locked 4380115, tree 4380116, tree on shared 256 4380117
+held-out oracle start slice 40 (t = 2.98): locked 4380118, tree 4380119, tree on shared 256 4380120
+held-out oracle start slice 50 (t = 2.47): locked 4380121, tree 4380122, tree on shared 256 4380123
+held-out oracle start slice 60 (t = 1.97): locked 4380124, tree 4380125, tree on shared 256 4380126
+held-out oracle start slice 70 (t = 1.46): locked 4380127, tree 4380128, tree on shared 256 4380129
+held-out oracle start slice 80 (t = 0.96): locked 4380130, tree 4380131, tree on shared 256 4380132
+held-out oracle start slice 90 (t = 0.45): locked 4380133, tree 4380134, tree on shared 256 4380135
+inception 4380136, gallery 4380137
+Inception of the held-out oracle samples before the quench (t 0.45, 0.96; 3 models) and of the locked noise-start samples before the quench: 4389158
+--- quench duration scan on grey CIFAR (2026-12-04): existing samples re-quenched for 0.1,0.2,0.5,2,4 (1 exists)
+quench jobs: locked noise start 4389213, locked held-out start at t 0.45 4389214, best model (tree on shared 256) noise start 4389215, with SNR corrector 4389216; inception 4389217
+--- quench scan for the other key CIFAR models (2026-12-04 03:35): is the comparison at a fixed quench of 1 fair? durations 0.5, 0.7, 1.4, 2 where missing
+locked: SDE 4389352, corrector 4389353
+tree: SDE 4389354, corrector 4389355
+shared256: SDE 4389356, corrector 4389357
+shared1024: SDE 4389358, corrector 4389359
+best: SDE 4389360, corrector 4389361
+pcmodes64: SDE 4389362
+early8x8: SDE 4389363
+inception A: 4389364
+inception B: 4389365
+--- longer correctors on grey CIFAR (2026-12-04 03:50; the user's question): SNR steps 5, 10 and fixed dwell 0.1, 0.3; quench 0.5, 1, 2
+best model (tree on shared 256), corrector 5:0.16: 4389392
+best model (tree on shared 256), corrector 10:0.16: 4389393
+best model (tree on shared 256), corrector dwell:0.1: 4389394
+best model (tree on shared 256), corrector dwell:0.3: 4389395
+locked, corrector dwell:0.1: 4389396
+locked, corrector dwell:0.3: 4389397
+inception 4389398
+--- slower forward process = more relaxation per unit of noise change, continuous version (2026-12-04 04:10; the user's idea): --noise-scale G, drift x - (1 + G^2) grad F, noise G sqrt(2T); G^2 = slow-down factor
+best model, noise scale G = 1.41: 4389551
+best model, noise scale G = 2: 4389552
+best model, noise scale G = 3: 4389553
+best model, noise scale G = 4: 4389554
+locked, noise scale G = 2: 4389555
+locked, noise scale G = 4: 4389556
+inception 4389557

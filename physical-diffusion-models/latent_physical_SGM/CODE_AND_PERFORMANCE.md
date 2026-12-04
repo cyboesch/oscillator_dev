@@ -7485,3 +7485,134 @@ To compare with: locked 79.63 / 71.19 (SDE / corrector). Run names `cifar32g_K16
 run had any). Scheduler estimates for the trainings: 12-04 19:00 to 12-05 01:00 (worst case).
 Decision rule agreed with the user: if this helps, put it under the tree on shared patches and check a truncated
 version (a true reduced latent space); if not, drop the linear encoder idea.
+
+### Oracle starts on grey CIFAR: where the samples are lost (2026-12-03 11:40; also in the tree folder's README)
+
+Jobs 4378580-93 (9-36 min each), Inception 4378594, gallery 4378595:
+`out/galleries/2026-12-03_cifar10-grey_K16-64-states_oracle-start_reverse-process-started-from-noised-training-images-at-t-3.99-to-0.45_locked-and-tree_SDE-quench1`
+(linked in the main galleries folder). The reverse process starts from noised TRAINING images at time t (the same
+2000 images and noise in every run) and the model does the rest; SDE + quench 1; Inception FID, floor 13.74:
+
+| real until t = | 5 (noise start) | 3.99 | 2.98 | 2.47 | 1.97 | 1.46 | 0.96 | 0.45 |
+|---|---|---|---|---|---|---|---|---|
+| locked (per position, 64 states) | 79.63 | 78.14 | 73.82 | 69.86 | 61.61 | 52.67 | 41.61 | 30.01 |
+| tree (per position) | 73.17 | 71.66 | 69.34 | 65.12 | 58.00 | 49.54 | 39.69 | 29.13 |
+| tree's advantage | 6.5 | 6.5 | 4.5 | 4.7 | 3.6 | 3.1 | 1.9 | 0.9 |
+
+- **No single noise range carries the loss.** FID falls steadily as more of the process is real; per interval the
+  locked model loses 1.5 (t 5 -> 4), 4.3 (4 -> 3), 4.0 (3 -> 2.5), 8.3 (2.5 -> 2), 8.9 (2 -> 1.5), 11.1 (1.5 -> 1),
+  11.6 (1 -> 0.45) and 16.3 between t = 0.45 and the floor. More than half of the excess FID arises below t = 1.5.
+  My expectation ("lost above t = 1") was wrong for the FID.
+- **The images tell a sharper story (gallery looked at).** Started at t <= 1.46 the samples are recognisable objects
+  (aeroplane, horse, cat, truck, deer: the training image's object, smoother, with less fine detail). At t = 1.97
+  about half of them are still readable. At t = 2.47 and above they are the usual blobs with the right coarse
+  brightness layout. So the model can keep and refine an object once its shape is there, and it cannot create the
+  shape: that happens between t of about 2.5 and 1.5, where the number of principal components above the noise
+  (variance e^-2t lam_i against T (1 - e^-2t), T = 0.02) grows from a few dozen to more than a hundred.
+- **The tree's advantage is made at high noise** (6.5 at the noise start, 3.6 from t = 2, 0.9 from t = 0.45), as its
+  held-out loss said.
+- Two separate deficits follow: (1) shape creation at t = 1.5-2.5, which decides whether an image is an object;
+  (2) fidelity of detail below t = 1.5, which still costs about 39 FID above the floor even with a real shape.
+- Caveats: the starts are training images, and the per-position models fit training images much better than held-out
+  ones at low noise (gap 6949 at t = 0), so on new images the low-noise rows would be worse; FID is not additive, the
+  per-interval numbers are differences of the curve.
+- Not done: the same curve for the shared-dictionary models, whose low-noise loss on held-out images is far better
+  (their rows from t <= 1 should show whether deficit (2) shrinks).
+
+**Principal-component modes: trainings finished (4378642 / 4378648 / 4378654: 1 h 34 / 1 h 35 / 1 h 48).** Loss on
+TRAINING images at the end of a slice, against the locked model (negative = better):
+
+| modes | t = 2.98 | 2.47 | 1.97 | 1.46 | 0.96 | 0.45 | 0.10 | 0 |
+|---|---|---|---|---|---|---|---|---|
+| 64 | -3 | -35 | -22 | -55 | -61 | -88 | -326 | -642 |
+| 256 | -5 | -35 | -19 | -55 | -87 | -183 | -973 | -2257 |
+| 1024 | -6 | -37 | -20 | -55 | -90 | -231 | -1702 | -4409 |
+
+The modes help the training loss mostly at low noise and little where the shape forms; samples pending. The first
+evaluation chains (8 h limits; scheduler estimates 12-04 15:20 and later) were cancelled while pending and
+resubmitted with 2 h limits at 11:40: 64 modes sample 4380008 / corrector 4380009 / Inception 4380010 / held-out
+4380011 / copies 4380012; 256 modes 4380013-17; 1024 modes 4380018-22; gallery 4380023.
+`jobs/submit_shared_eval.sh` takes `TLIM=` and `none` as the training job now.
+
+### Grey CIFAR, 2026-12-04 02:45: held-out oracle starts; principal-component modes and earlier 8x8 patches give no gain (also in the tree folder's README)
+
+**1. Oracle starts from held-out TEST images (jobs 4380115-35, Inception 4380136, gallery 4380137; the wrapper worked:
+10,000 test images, normalised mean +0.013 and std 0.998 against 0 and 1 for the training images).** Inception FID,
+SDE + quench 1, floor 13.74; the training-image starts of the morning in brackets:
+
+| real until t = | 3.99 | 2.98 | 2.47 | 1.97 | 1.46 | 0.96 | 0.45 |
+|---|---|---|---|---|---|---|---|
+| locked | 78.73 (78.14) | 74.83 (73.82) | 71.26 (69.86) | 64.52 (61.61) | 56.07 (52.67) | 43.88 (41.61) | 31.87 (30.01) |
+| tree (per position) | 72.24 (71.66) | 68.25 (69.34) | 65.54 (65.12) | 60.52 (58.00) | 53.58 (49.54) | 42.87 (39.69) | 31.35 (29.13) |
+| tree on 256 shared states | 68.11 | 65.55 | 63.19 | 58.62 | 51.56 | 41.90 | 32.34 |
+
+- **Yes, the model also denoises images it has never seen.** The penalty against training images is 2-4 FID for
+  starts at t <= 2 and about 1 above. Gallery looked at: from t <= 1.46 the test images come back as recognisable
+  objects (car, dog's face, horse with rider, aeroplane, ship), smoother than the originals; at t = 1.97 about half;
+  from t = 2.47 up blobs. The same picture as with training images.
+- **The shared dictionary does not improve the low-noise part.** The best model is ahead at high-noise starts (68.1
+  against 72.2 and 78.7 at t = 3.99) and its lead shrinks to nothing: 41.9 / 42.9 / 43.9 at t = 0.96 and 32.3 / 31.4 /
+  31.9 at t = 0.45. Its much better held-out loss at low noise (-7900 at t = 0) does not show in these images.
+- All three models land at 31-32 from t = 0.45 (floor 13.7). A loss that is the same for three different models
+  suggests a cause outside the hidden units (the quench, the visible part, or the sampler). Check submitted:
+  Inception of the same samples BEFORE the quench (t = 0.45, 0.96; and the locked noise-start samples), job 4389158.
+
+**2. Principal-component hidden modes (Inception 4380010 / 15 / 20; held-out 4380011 / 16 / 21; copies 0; gallery 4380023):**
+
+| modes | SDE + quench 1 | SNR corrector + quench 1 | held-out loss vs locked at t = 2.98 / 1.97 / 0.96 / 0 |
+|---|---|---|---|
+| 0 (locked) | 79.63 | 71.19 | 0 / 0 / 0 / 0 |
+| 64 | 78.65 (0.74) | 70.38 (0.60) | -5 / -33 / -32 / -294 |
+| 256 | 79.53 (0.74) | 71.85 (0.70) | -6 / -29 / -36 / -1324 |
+| 1024 | 81.75 (0.57) | 74.54 (0.64) | -7 / -29 / -26 / -2653 |
+
+No gain: 64 modes -1.0 / -0.8 (about one sd), 256 modes nothing, 1024 modes worse by 2-3. The loss on held-out
+images improves at every noise level and the samples do not. By the rule agreed with the user the linear encoder
+idea (principal components) is dropped.
+
+**3. 8x8 patch set switched on earlier (Inception 4380095 / 4380101; held-out 4380096 / 4380102; copies 0; gallery 4380104):**
+
+| 8x8 set from | SDE + quench 1 | SNR corrector + quench 1 | held-out loss vs locked at t = 2.98 / 1.97 / 0.96 / 0 |
+|---|---|---|---|
+| t = 2.22 (locked) | 79.63 | 71.19 | 0 / 0 / 0 / 0 |
+| t = 3.48 | 79.64 (0.84) | 71.97 (0.85) | -9 / -22 / +16 / +129 |
+| t = 4.49 | 79.31 (0.88) | 71.40 (0.73) | -5 / -20 / +10 / +57 |
+
+No gain. The set does lower the loss where it is added (-9 at t = 3, -22 at t = 2), and the samples do not change.
+My reading of the training log (the set "is wanted earlier") did not predict the FID.
+
+**What these three results change.**
+- The rule I had drawn from six models, "FID follows the held-out loss at t = 3", does not hold: the early 8x8 set
+  gives -9 there (as much as 1024 shared states, which scored 74.3) and stays at 79.6; the modes give -5 to -7 and
+  stay at 79. The loss at a single noise level is not a predictor of the samples.
+- Improvements of the loss of a few tens at t = 2-3, by whatever means that is not the tree, do not move the samples.
+  The tree remains the only change that moves them at high-noise starts.
+- Both deficits stand: shapes are not created (t = 1.5-2.5), and about 18 FID is lost between t = 0.45 and the end
+  by every model alike, on training and on test images.
+
+### Quench before / after and quench-duration scan on grey CIFAR (2026-12-04 03:30; also in the tree folder's README)
+
+Jobs 4389213-16 (3-7 min each), Inception 4389217. Existing samples re-quenched; Inception FID, n = 2000:
+
+| quench duration | none | 0.1 | 0.2 | 0.5 | 1 | 2 | 4 |
+|---|---|---|---|---|---|---|---|
+| locked, noise start | 152.72 | 142.97 | 131.67 | 101.99 | 79.63 | **75.78** | 81.81 |
+| locked, real test image until t = 0.45 | 58.71 | 53.55 | 48.11 | 35.97 | **31.87** | 40.74 | 51.46 |
+| best model (tree on 256 shared states), noise start | 141.32 | 128.33 | 113.52 | 82.70 | **69.17** | 77.88 | 94.33 |
+| best model, SNR corrector | - | 106.29 | 93.91 | 69.21 | **61.66** | 73.81 | 92.94 |
+
+- **The duration of 1 is close to the best one**: best for the best model and for the real-image start; the locked
+  model from noise prefers 2 (75.78, 3.9 better than at 1). No large gain from retuning.
+- **The quench is a trade-off, not a repair**: too short leaves the noise (140+), too long erodes the image (the
+  real-image start goes from 31.9 back up to 51.5 at duration 4). At its best it still leaves a real image 18 FID
+  above the floor. Reading: at the end of the SDE the fine detail is present as noise-like fluctuation (right
+  strength, no structure), and the quench can only remove it, not turn it into structured detail.
+- **Comparisons at a fixed duration of 1 are biased by a few FID**: the locked model's best is at 2, the best
+  model's at 1, so their distance is 6.6 at each model's own best (75.78 against 69.17) and 10.5 at duration 1.
+  Checking the other models: durations 0.5 / 0.7 / 1.4 / 2 submitted at 03:35 for locked (corrector), tree,
+  shared 256, shared 1024, best model (0.7, 1.4), principal-component modes 64 and early 8x8 (jobs 4389352-63;
+  Inception 4389364, 4389365).
+
+Before the quench (Inception 4389158): locked noise start 152.72; from a real test image at t = 0.45: locked 58.71,
+tree 58.67, tree on 256 shared states 55.18; at t = 0.96: 85.79 / 85.24 / 79.65 (after quench 1: 43.88 / 42.87 /
+41.90). The shared dictionary is ahead before the quench and level after it.
