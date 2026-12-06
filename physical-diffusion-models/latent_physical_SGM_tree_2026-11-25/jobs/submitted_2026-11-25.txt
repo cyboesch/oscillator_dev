@@ -143,3 +143,4 @@ energy mix, CelebA-32 locked, S = 320: 4401904
 slowed process 4x, CelebA-32 locked: 4401905
 slowed process 16x, CelebA-32 locked: 4401906
 FID CelebA-32: 4401907
+2026-12-06 07:05 CelebA-32, 10-step corrector: locked 4401926, tree + 4x late steps 4401927 (its SDE set re-quenched at 0.7, 1.4: 4401928); FID 4401929

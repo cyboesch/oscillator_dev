@@ -1149,3 +1149,8 @@ model 69.17 (1 x), 58.63 (16 x), 53.54 (10 steps); CelebA-32 locked 20.20 (SNR 1
 Expected durations: 16 x took 13.7 h on the CIFAR best model, so 32 x about 1 day and 64 x 2-3 days (limits 44 h, 90 h).
 The corrector with 20 / 40 steps was my proposal of 12-04; the user's "run beyond 16 x ... to see how much more we
 can improve" is read as covering it.
+
+**Added 2026-12-06 07:05 (does the 10-step corrector also help on the paper's dataset?):** CelebA-32, SNR corrector
+10 steps, quench 0.5 / 0.7 / 1 / 1.4: locked 4401926; tree + 4 x late steps (the best CelebA-32 model, 17.72) 4401927; that
+model's SDE set re-quenched at 0.7 and 1.4 4401928; Inception 4401929. To compare with: locked 20.20 (2 steps 19.95), tree + 4 x
+late steps 17.72.
