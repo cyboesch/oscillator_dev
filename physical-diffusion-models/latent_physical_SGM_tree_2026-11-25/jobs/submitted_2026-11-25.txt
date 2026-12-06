@@ -123,3 +123,23 @@ best model, noise scale G = 4: 4389554
 locked, noise scale G = 2: 4389555
 locked, noise scale G = 4: 4389556
 inception 4389557
+early FID of the finished corrector runs (5, 10 steps; locked dwell 0.1): 4389802
+2026-12-04 09:50: requench corr10 (0.3, 0.7) 4390907, corr5 (0.7) 4390908; early FID of these and of the finished slowed-process runs (G 1.41, 2) 4390909
+gallery of the relaxation runs: 4401858
+mix sampler test 4401886
+--- 2026-12-06: energy-mix sweep (sample_mix.py; the user's adiabatic idea), slowed process beyond 16x, more corrector steps
+energy mix, CIFAR best model, S = 5: 4401891
+energy mix, CIFAR best model, S = 20: 4401892
+energy mix, CIFAR best model, S = 80: 4401893
+slowed process 32x (G = 5.66), CIFAR best model: 4401894
+slowed process 64x (G = 8), CIFAR best model: 4401895
+SNR corrector 20 steps, CIFAR best model: 4401896
+SNR corrector 40 steps, CIFAR best model: 4401897
+FID: energy mix CIFAR 4401898; slowed beyond 16x 4401899; corrector 20/40 steps 4401900
+energy mix, CelebA-32 locked, S = 5: 4401901
+energy mix, CelebA-32 locked, S = 20: 4401902
+energy mix, CelebA-32 locked, S = 80: 4401903
+energy mix, CelebA-32 locked, S = 320: 4401904
+slowed process 4x, CelebA-32 locked: 4401905
+slowed process 16x, CelebA-32 locked: 4401906
+FID CelebA-32: 4401907
