@@ -1018,3 +1018,134 @@ for the chain to equilibrate at each time point, or do we?" Both resolve in one 
 
 Each with quench 0.5, 1, 2; Inception 4389557. Compare with G = 1: best 69.17, locked 79.63 (quench 1). Simulation
 cost grows about as (1 + G^2) / 2.
+
+### RESULT 2026-12-04 05:50: every key CIFAR model at its own best quench
+
+Inception 4389364, 4389365 (re-quenched existing samples). FID at each model's best duration (duration in brackets),
+and at the fixed duration of 1 used so far:
+
+| model (grey CIFAR, K16) | SDE at quench 1 | SDE, best | corrector at quench 1 | corrector, best |
+|---|---|---|---|---|
+| locked (per position, 64 states) | 79.63 | 75.32 (1.4) | 71.19 | 69.92 (1.4) |
+| + principal-component modes, 64 | 78.65 | 75.32 (1.4) | - | - |
+| + 8x8 set from t = 4.49 | 79.31 | 75.68 (1.4) | - | - |
+| tree (per position) | 73.17 | 69.47 (1.4) | 66.00 | 64.35 (1.4) |
+| shared, 256 states | 77.47 | 77.47 (1) | 71.09 | 71.09 (1) |
+| shared, 1024 states | 74.30 | 70.88 (0.7) | 69.21 | 64.28 (0.7) |
+| tree on 256 shared states | 69.17 | 69.17 (1) | 61.66 | **61.66** (1) |
+
+Full scan (0.5 / 0.7 / 1 / 1.4 / 2): locked SDE 102.0 / 89.5 / 79.6 / 75.3 / 75.8, corrector 87.2 / 77.6 / 71.2 / 69.9 / 72.5;
+tree SDE 95.1 / 82.7 / 73.2 / 69.5 / 70.7, corrector 82.2 / 72.9 / 66.0 / 64.4 / 66.6; shared 256 SDE 88.6 / 80.6 / 77.5 /
+80.5 / 88.7, corrector 76.7 / 71.2 / 71.1 / 76.6 / 86.4; shared 1024 SDE 73.6 / 70.9 / 74.3 / 81.6 / 90.7, corrector 64.8 /
+64.3 / 69.2 / 78.1 / 89.3; tree on shared 256 SDE 82.7 / 73.6 / 69.2 / 70.9 / 77.9, corrector 69.2 / 63.3 / 61.7 / 65.7 / 73.8.
+
+- Per-position models want a longer quench (about 1.4), shared dictionaries a shorter one (0.7-1): the more states,
+  the shorter. The fixed duration of 1 cost the per-position models about 4 and the 1024-state model 3.4-4.9.
+- What holds: the tree gains about 6 on per-position dictionaries (75.3 -> 69.5; 69.9 -> 64.4); the principal-component
+  modes and the early 8x8 set give nothing; the tree on 256 shared states is the best with the corrector (61.66).
+- What changes: 1024 shared states without a tree are as good as the per-position tree (70.9 / 64.3 against 69.5 /
+  64.4), so "only the tree moves the samples" was too strong: a large shared dictionary does too. And the best
+  model's lead over the per-position tree is 2.7 with the corrector and nothing without (69.2 against 69.5).
+- Quench durations between 1 and 1.4 (and 0.7-1 for the shared models) are not resolved finer than this grid.
+
+### RESULT 2026-12-04 10:00: longer correctors help on grey CIFAR (new best 54.96)
+
+Inception 4389802 and 4389398 (the latter still scoring the locked dwell 0.3 rows). Inception FID, n = 2000:
+
+| best model (tree on 256 shared states) | quench 0.5 | quench 1 | quench 2 |
+|---|---|---|---|
+| no corrector | 82.70 | 69.17 | 77.88 |
+| SNR corrector, 2 steps | 69.21 | 61.66 | 73.81 |
+| SNR corrector, 5 steps | 58.91 | 57.52 | 74.35 |
+| SNR corrector, 10 steps | **54.96** | 56.27 | 73.25 |
+| dwell 0.1 | 68.00 | 63.70 | 77.75 |
+| dwell 0.3 | 61.15 | 63.13 | 79.79 |
+
+| locked | quench 0.5 | quench 1 | quench 2 |
+|---|---|---|---|
+| no corrector | 101.99 | 79.63 | 75.78 |
+| SNR corrector, 2 steps | 87.17 | 71.19 | 72.47 |
+| dwell 0.1 | 86.57 | 72.60 | 75.92 |
+| dwell 0.3 | 77.34 | 68.61 | 75.48 |
+
+- **More corrector steps help, monotonically so far**: 61.66 -> 57.52 -> 54.96 for 2 / 5 / 10 steps, each at its best
+  quench. 54.96 is the new best grey CIFAR number (-6.7 on the 2-step corrector, -14.2 on no corrector).
+- The best quench gets shorter as the corrector gets longer (1, 1, 0.5): a longer corrector leaves less for the
+  quench to clean. Finer quench values (0.3, 0.7) for 5 and 10 steps: jobs 4390907 / 4390908, Inception 4390909.
+- **The fixed dwell helps less than the SNR steps**: 61.15 at dwell 0.3 (quench 0.5) and 63.70 at 0.1, against 54.96.
+  The SNR corrector sets its step per sample from the size of the force; the dwell is the same time for every image.
+- Sampling took 1 h 05 for 5 and 10 steps, 1 h 51 for dwell 0.1 and 3 h 20 for dwell 0.3 (best model).
+- Slowed process: G = 1.41 and 2 are sampled (1 h 49, 3 h 30; locked G = 2 2 h 39), scored in 4390909; G = 3 and 4
+  still sampling (G = 4 at 3 of 8 chunks after 5.3 h).
+
+### RESULT 2026-12-04 10:30: the slowed process helps too; 10 corrector steps at quench 0.7 = 53.54
+
+Inception 4390909. Slowed process (`--noise-scale G`, slow-down G^2), nothing retrained; Inception FID, n = 2000:
+
+| run | quench 0.5 | quench 1 | quench 2 |
+|---|---|---|---|
+| best model, G = 1 | 82.70 | 69.17 | 77.88 |
+| best model, G = 1.41 (2 x slower) | 74.21 | 65.86 | 77.49 |
+| best model, G = 2 (4 x slower) | 66.01 | **63.27** | 78.33 |
+| locked, G = 1 | 101.99 | 79.63 | 75.78 |
+| locked, G = 2 (4 x slower) | 82.33 | **70.28** | 74.57 |
+
+Finer quench for the step corrector (best model): 5 steps at 0.7: 55.65 (1: 57.52); 10 steps at 0.3 / 0.5 / 0.7 / 1:
+62.85 / 54.96 / **53.54** / 56.27. New best 53.54.
+
+- Slower is better, monotonically so far: best model 69.17 -> 65.86 -> 63.27; locked 79.63 (75.32 at its best quench)
+  -> 70.28. G = 3 and 4 still sampling (Inception 4389557).
+- At equal slow-down the continuous version is behind the 10-step corrector (63.27 against 53.54), about level with
+  the dwell (61.15-63.13).
+
+### RESULT 2026-12-06: slowed process up to 16 x (58.63); gallery of the relaxation runs
+
+Inception 4389557 (G = 3 took 7 h 44, G = 4 13 h 44, locked G = 4 10 h 22). Slowed process, nothing retrained:
+
+| best model (tree on 256 shared states) | quench 0.5 | quench 1 | quench 2 | best |
+|---|---|---|---|---|
+| G = 1 | 82.70 | 69.17 | 77.88 | 69.17 |
+| G = 1.41 (2 x slower) | 74.21 | 65.86 | 77.49 | 65.86 |
+| G = 2 (4 x) | 66.01 | 63.27 | 78.33 | 63.27 |
+| G = 3 (9 x) | 61.08 | 63.60 | 80.82 | 61.08 |
+| G = 4 (16 x) | 58.63 | 64.25 | 81.86 | **58.63** |
+
+Locked: G = 1 75.32 (quench 1.4), G = 2 70.28, G = 4 70.27 (quench 1; 73.07 at 0.5, 78.08 at 2): no gain beyond 4 x.
+
+- Best model: better with every slow-down, about 2-3 per factor of 2, best quench moving to shorter; not levelled
+  off at 16 x. Still behind 10 corrector steps (53.54), which cost 1 h of sampling against 13.7 h.
+- Summary, best model at each one's best quench: none 69.17; slowed 4 x 63.27, 16 x 58.63; dwell 0.1 / 0.3 63.70 /
+  61.15; SNR steps 2 / 5 / 10 61.66 / 55.65 / 53.54.
+- **Gallery looked at** (4401858, `out/galleries/2026-12-06_cifar10-grey_best-model-tree-on-shared-256-states_more-relaxation-in-sampling_no-corrector_vs_SNR-2-and-10-steps_vs_dwell-0.3_vs_slowed-process-4x-and-16x_each-at-its-best-quench`,
+  linked in the main folder): with any corrector the rows are other images than the no-corrector row (the extra
+  noise changes the trajectory), so columns cannot be compared one to one. The 10-step and the 16 x rows have
+  sharper edges, more contrast and more compact, figure-like shapes on plainer backgrounds than the no-corrector
+  row; a few could pass for an animal or a vehicle at a glance. I still would not call any of them a recognisable
+  object. The gain is real and of degree, not of kind.
+- Not run: more than 10 steps, quench values between those tried for G = 3, 4, any of this with the per-position tree.
+
+### Adiabatic sweep along a mix of energies (the user's idea), slower processes, more corrector steps (submitted 2026-12-06 06:45)
+
+**The idea (the user, 2026-12-06):** learn only the energy for clean images and deform it adiabatically into
+x^2 / 2: U_lam = (1 - lam) F_0 + lam x^2 / 2, lam from 1 to 0 over the device time S, the device following its own
+Langevin dynamics; no noise levels, no transport term. New `sample_mix.py` (this folder; F_0 = the run's last slice;
+wraps `sample_tree.py`; test 4401886 on 16 CelebA-32 faces: end-point checks exact). Files
+`samples/sde_base_n2000_energy-mix-of-t0-and-harmonic_S<S>_ns2[_q<s>].npy` (the `_ns2` is a wiring artefact).
+S = 5 G^2 is the device time of the slowed reverse process with noise scale G, so S = 5 / 20 / 80 / 320 compare with
+1 x / 4 x / 16 x / 64 x. How it differs from the slowed process: that one passes through the model's energies of all
+noise levels (clusters merge as the noise grows); the mix keeps the clusters of F_0 in place and only scales their
+depth, and it uses nothing the model learned at t > 0.
+
+| group | runs (job) | FID job |
+|---|---|---|
+| energy mix, CIFAR best model (tree on 256 shared states) | S = 5 (4401891), 20 (4401892), 80 (4401893) | 4401898 |
+| slowed process beyond 16 x, CIFAR best model | 32 x, G = 5.66 (4401894); 64 x, G = 8 (4401895) | 4401899 |
+| SNR corrector, more steps, CIFAR best model | 20 steps (4401896), 40 steps (4401897) | 4401900 |
+| energy mix, CelebA-32 locked | S = 5 (4401901), 20 (4401902), 80 (4401903), 320 (4401904) | 4401907 |
+| slowed process, CelebA-32 locked (for comparison) | 4 x (4401905), 16 x (4401906) | 4401907 |
+
+Quench 0.5 / 1 / 2 (0.3 / 0.5 / 1 beyond 16 x; 0.3 / 0.5 / 0.7 / 1 for the corrector). To compare with: CIFAR best
+model 69.17 (1 x), 58.63 (16 x), 53.54 (10 steps); CelebA-32 locked 20.20 (SNR 19.95; dwell 0.1 20.55).
+Expected durations: 16 x took 13.7 h on the CIFAR best model, so 32 x about 1 day and 64 x 2-3 days (limits 44 h, 90 h).
+The corrector with 20 / 40 steps was my proposal of 12-04; the user's "run beyond 16 x ... to see how much more we
+can improve" is read as covering it.
