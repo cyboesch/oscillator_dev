@@ -20,6 +20,9 @@ trained together from the start. What the edits do:
     equal learning rates keep the stored per-position arrays equal, so the locked sampler reads them unchanged.
  7. --tree-top-only (Krotov's variant): W = Q = 0 for the global unit and never trained; J of the first patch set
     starts from the co-occurrence of image clusters and patch clusters (tree_model.cooccurrence_J).
+ 9. --tree-block N (branch MxN_couplings, 2026-12-09): N patch templates per global state = a tree whose patch
+    units have K N states and whose J is the block pattern (fixed, or trained with --tree-block-learn); block-wise
+    start templates (tree_model.block_patch_clusters).
 --init-from / --init-slices work with --tree (the linked slices carry J; used to re-train late slices with more steps).
 Without --tree the trainer runs the locked code path (checked by a short run against train_latent.py).
 
@@ -68,7 +71,19 @@ import tree_model as tm  # noqa: E402  (--tree)
                          "are tied over its positions (tree_model.tied_params; the start templates come from one "
                          "k-means on patches of all positions, tree_model.shared_patch_clusters). Biases stay per "
                          "position unless --patch-shared-bias; a tree's J stays per position. Exact statistics only")
-    ap.add_argument("--patch-shared-bias", action="store_true", help="--patch-shared: tie the patch biases as well")'''),
+    ap.add_argument("--patch-shared-bias", action="store_true", help="--patch-shared: tie the patch biases as well")
+    ap.add_argument("--tree-block", type=int, default=0,
+                    help="--tree, N > 0: N patch templates per global state ('M x N coupling', 2026-12-09). Every patch "
+                         "set must have K N states; J starts as the block pattern (0 for the states of the global "
+                         "state's own block, -PENALTY T elsewhere) and is not trained unless --tree-block-learn; the "
+                         "start templates of block g come from the images of image cluster g "
+                         "(tree_model.block_patch_clusters; with --patch-shared one dictionary per block for all "
+                         "positions)")
+    ap.add_argument("--tree-block-penalty", type=float, default=40.0,
+                    help="--tree-block: the off-block value of J in units of T (40: off-block states are switched off)")
+    ap.add_argument("--tree-block-learn", action="store_true",
+                    help="--tree-block: J is trained from the block start (templates may then be shared between "
+                         "global states); default: J stays fixed")'''),
     # 3. guard and config
     ('''    if args.cond:                                # --cond only: other configs as before
         config["cond"] = int(args.cond)''',
@@ -94,6 +109,17 @@ import tree_model as tm  # noqa: E402  (--tree)
             config["tree_top_only"] = True
             config["tree_j_init_scale"] = float(args.tree_j_init_scale)
         config["tree_model_sha256"] = lm.sha256_file(os.path.abspath(tm.__file__))
+        if args.tree_block:                      # N patch templates per global state
+            if args.tree_block < 1 or args.tree_top_only or not (args.tree_block_penalty > 0):
+                raise ValueError("--tree-block N >= 1, a penalty > 0, and not with --tree-top-only")
+            tm.BLOCK = {"K": int(args.K), "N": int(args.tree_block), "shared": bool(args.patch_shared),
+                        "km_seed": 100 * (args.seed - lm.KEY_SEED)}
+            lm.patch_clusters = tm.block_patch_clusters      # block-wise start templates (also for --patch-shared)
+            config["tree_block"] = int(args.tree_block)
+            config["tree_block_penalty"] = float(args.tree_block_penalty)
+            config["tree_block_learn"] = bool(args.tree_block_learn)
+    if args.tree_block and not args.tree:
+        raise ValueError("--tree-block needs --tree")
     if args.cond:                                # --cond only: other configs as before
         config["cond"] = int(args.cond)'''),
     # 4. losses
@@ -136,7 +162,11 @@ import tree_model as tm  # noqa: E402  (--tree)
     ('''            elif g not in params:
                 params[g] = jnp.zeros(cond_shapes[g])''',
      '''            elif g not in params:
-                params[g] = jnp.asarray(tree_J0) if (g == "J" and tree_J0 is not None) else jnp.zeros(cond_shapes[g])'''),
+                if g in tm.J_KEYS and args.tree_block:       # --tree-block: the block pattern
+                    params[g] = jnp.asarray(tm.block_J(cond_shapes[g][0], K, args.tree_block,
+                                                       args.tree_block_penalty * lm.TEMP))
+                else:
+                    params[g] = jnp.asarray(tree_J0) if (g == "J" and tree_J0 is not None) else jnp.zeros(cond_shapes[g])'''),
     ('''            if g in lm.COND_PATCH_KEYS and lm.PATCH_SETS[lm.COND_PATCH_KEYS.index(g)][0] not in params:
                 continue
             if prev is not None and g in prev.files:''',
@@ -151,6 +181,10 @@ import tree_model as tm  # noqa: E402  (--tree)
      '''        for (_, kb_t, _), kj in zip(lm.PATCH_SETS, tm.J_KEYS):   # --tree: J at its patch units' bias rate (per patch)
             if kj in params:
                 lrs[kj] = jnp.asarray(lrs[kb_t])[:, :, None] * args.tree_lr_scale
+        if args.tree_block and not args.tree_block_learn:   # --tree-block: the block pattern is not trained
+            for kj in tm.J_KEYS:
+                if kj in lrs:
+                    lrs[kj] = 0.0
         if args.tree_top_only:                   # Krotov's variant: the global unit's pixel couplings stay zero
             lrs["W"] = 0.0
             if "Q" in lrs:

@@ -153,3 +153,12 @@ group 2, CelebA-64 20-step corrector: locked 4406731, tree 4406732
 group 2 FID 4406733
 group 3, second sample set: CIFAR best 40 steps 4406734 (FID 4406736); CelebA-32 tree + 4x late 10 steps 4406735 (FID 4406737)
 2026-12-09 CelebA-64 corrector sets re-quenched at 1.4, 2 (best was at the edge of the grid)::4415142:4415143:4415144:4415145; FID 4415146
+2026-12-09 MxN: model test 4415165, trainer smoke tests 4415166 (per position), 4415167 (shared)
+--- 2026-12-09 MxN coupling on ten-digit MNIST (branch MxN_couplings); smoke tests 4415166/67 cancelled unstarted (queue estimate 12-15; the first real run reaching slice 10 is the test)
+MxN-16x8-per-position_J-fixed: run mnist28_d0123456789_K16_ema_potts_quad_local_quartic_r1_lin_pooled_mixst_tree_MxN-16x8-per-position-blocks_J-fixed_patch16s4S128on10+patch8s2S128on55_seed1; train 4415173; sampling:4415174:4415175:4415176:4415177 FID 4415178
+MxN-16x8-shared_J-fixed: run mnist28_d0123456789_K16_ema_potts_quad_local_quartic_r1_lin_pooled_mixst_tree_MxN-16x8-shared-blocks_J-fixed_patch16s4S128on10+patch8s2S128on55_seed1; train 4415179; sampling:4415180:4415181:4415182:4415183 FID 4415184
+MxN-16x8-per-position_J-learned: run mnist28_d0123456789_K16_ema_potts_quad_local_quartic_r1_lin_pooled_mixst_tree_MxN-16x8-per-position-blocks_J-learned_patch16s4S128on10+patch8s2S128on55_seed1; train 4415185; sampling:4415186:4415187:4415188:4415189 FID 4415190
+MxN-16x16-shared_J-fixed: run mnist28_d0123456789_K16_ema_potts_quad_local_quartic_r1_lin_pooled_mixst_tree_MxN-16x16-shared-blocks_J-fixed_patch16s4S256on10+patch8s2S256on55_seed1; train 4415191; sampling:4415192:4415193:4415194:4415195 FID 4415196
+tree-128-states_J-from-zero: run mnist28_d0123456789_K16_ema_potts_quad_local_quartic_r1_lin_pooled_mixst_tree_J-from-zero-control_patch16s4S128on10+patch8s2S128on55_seed1; train 4415197; sampling:4415198:4415199:4415200:4415201 FID 4415202
+tree-64-states_J-from-zero: run mnist28_d0123456789_K16_ema_potts_quad_local_quartic_r1_lin_pooled_mixst_tree_J-from-zero-control_patch16s4S64on10+patch8s2S64on55_seed1; train 4415203; sampling:4415204:4415205:4415206:4415207 FID 4415208
+MNIST baselines under the same evaluation (locked K16; K784 + locked patches): sampling:4415209:4415210:4415211:4415212:4415213:4415214:4415215:4415216 FID 4415217

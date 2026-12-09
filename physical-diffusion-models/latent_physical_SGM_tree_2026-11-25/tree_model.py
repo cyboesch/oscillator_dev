@@ -396,3 +396,92 @@ def shared_force(W, Q, b, sets, X, T):
             gbar = gbar + 2.0 * Xp * (q @ Qs)
         g = g + geom.fold(gbar)
     return -g
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Patch templates per global state ("M x N coupling", Vedansh's idea; 2026-12-09, branch MxN_couplings)
+# ---------------------------------------------------------------------------------------------------------------
+# Every global state g (K = M of them) has its own N patch templates. In this code that is a tree whose patch units
+# have S = K N states in K blocks of N, with the table J fixed to a block pattern: J_p[g, s] = 0 for the states of
+# block g and -C T for all others (C large: state s is switched off unless the global unit is in "its" state). Then
+#     F = -T log sum_g exp(a_g / T) prod_p sum_{s in block g} exp(a_ps / T)        (up to terms of order e^-C),
+# a mixture over the global states of patch models with their own dictionaries. Everything else (exact sum, loss,
+# sampler) is the tree's code. With J trained from this start the gate may soften and templates may be shared.
+BLOCK = None          # set by train_tree.py --tree-block: dict(K, N, km_seed, shared)
+
+
+def block_J(P, K, N, penalty):
+    """J (P, K, K N): 0 where state s belongs to block g (s // N == g), -penalty elsewhere."""
+    import numpy as np
+    own = (np.arange(K * N)[None, :] // N) == np.arange(K)[:, None]                      # (K, K N)
+    return np.broadcast_to(np.where(own, 0.0, -float(penalty))[None], (P, K, K * N)).copy()
+
+
+def block_patch_clusters(data, geom, S, seed0, kmeans_fn=None, n_max=400000):
+    """lm.patch_clusters for --tree-block: the start templates of block g are the k-means centres (N clusters) of the
+    patches of those training images that belong to image cluster g (k-means of the whole images with K clusters and
+    the global unit's own seed, so cluster g is global state g at the start; as tree_model.cooccurrence_J).
+    State s = g N + j is cluster j of block g. pi_s = P(j | g) / K: the patch unit's start biases hold the frequency of
+    a template WITHIN its block (the global unit's own bias carries P(g)). Sw: the pooled within-cluster covariance.
+    BLOCK['shared']: one dictionary per block for all positions (patches drawn from all positions, at most n_max per
+    block), repeated per position; otherwise one k-means per position and block (seed seed0 + p K + g).
+    Returns lm.patch_clusters' dict."""
+    import time as _time
+    import numpy as np
+    K, N, shared = int(BLOCK["K"]), int(BLOCK["N"]), bool(BLOCK["shared"])
+    if S != K * N:
+        raise ValueError(f"--tree-block {N} with K = {K}: every patch set needs {K * N} states, not {S}")
+    km = lm.kmeans if kmeans_fn is None else kmeans_fn
+    X = np.asarray(data, dtype=np.float64)
+    n, P, d = X.shape[0], geom.P, geom.idx.shape[1]
+    t0 = _time.time()
+    _, ag = km(X, K, int(BLOCK["km_seed"]))
+    ag = np.asarray(ag)
+    members = [np.flatnonzero(ag == g) for g in range(K)]
+    if min(len(m) for m in members) < 2 * N:
+        raise ValueError(f"--tree-block: an image cluster has fewer than {2 * N} images ({sorted(len(m) for m in members)[:3]})")
+
+    def one(Xg_list, seeds):
+        """k-means per block on the given patch vectors (one array per block) -> C (S, d), counts (S,), R^T R, n, tot."""
+        C, cnt, RtR, tot, mean_all, m_all = np.zeros((S, d)), np.zeros(S, np.int64), np.zeros((d, d)), 0.0, np.zeros(d), 0
+        for g, Xg in enumerate(Xg_list):
+            Cg, a = km(Xg, N, int(seeds[g]))
+            Cg, a = np.asarray(Cg), np.asarray(a)
+            R = Xg - Cg[a]
+            C[g * N:(g + 1) * N] = Cg
+            cnt[g * N:(g + 1) * N] = np.bincount(a, minlength=N)
+            RtR += R.T @ R
+            mean_all += Xg.sum(axis=0)
+            m_all += Xg.shape[0]
+        mu = mean_all / m_all
+        for Xg in Xg_list:
+            tot += float(np.sum((Xg - mu) ** 2))
+        return C, cnt, RtR, m_all, tot
+
+    def pis(cnt):
+        c = cnt.reshape(K, N).astype(np.float64)
+        return (np.maximum(c, 1.0) / np.maximum(c, 1.0).sum(axis=1, keepdims=True) / K).reshape(S)
+
+    if shared:
+        rng = np.random.default_rng(int(seed0))
+        Xg_list = []
+        for g in range(K):
+            m = int(min(n_max // K, len(members[g]) * P))
+            ii, pp = rng.choice(members[g], m), rng.integers(0, P, m)
+            Xg_list.append(X[ii[:, None], geom.idx[pp]])
+        C, cnt, RtR, m_all, tot = one(Xg_list, int(seed0) + np.arange(K))
+        rep = lambda a: np.ascontiguousarray(np.broadcast_to(a[None], (P,) + a.shape))   # noqa: E731
+        out = {"C": rep(C), "Sw": rep(RtR / (m_all - S)), "pi": rep(pis(cnt)), "counts": rep(cnt),
+               "explained_variance": np.full(P, 1.0 - float(np.trace(RtR)) / max(tot, 1e-300))}
+    else:
+        Cs, Sws, ps, cnts, evs = [], [], [], [], []
+        for p in range(P):
+            Xp = X[:, geom.idx[p]]
+            C, cnt, RtR, m_all, tot = one([Xp[members[g]] for g in range(K)], int(seed0) + p * K + np.arange(K))
+            Cs.append(C); Sws.append(RtR / (m_all - S)); ps.append(pis(cnt)); cnts.append(cnt)
+            evs.append(1.0 - float(np.trace(RtR)) / max(tot, 1e-300))
+        out = {"C": np.stack(Cs), "Sw": np.stack(Sws), "pi": np.stack(ps), "counts": np.stack(cnts),
+               "explained_variance": np.asarray(evs)}
+    out.update(seeds=int(seed0) + np.arange(P), seconds=_time.time() - t0, block=True,
+               image_cluster_sizes=[len(m) for m in members])
+    return out

@@ -203,6 +203,27 @@ def main():
           f"G. shared_force = tree_force with the dictionary repeated (rel. {e1:.1e}); without J = tree_force at J = 0 "
           f"(rel. {e0:.1e}); its patch part = lm.patch_terms (rel. {ep:.1e})")
 
+    # H. N patch templates per global state (--tree-block): the tree with a block J = the direct formula
+    Kb, Nb = 3, 2
+    p = rand_model(rng, 4, Kb, [(2, 2, Kb * Nb)], j_rms=0.0)
+    Jb = jnp.asarray(tm.block_J(p["Wp"].shape[0], Kb, Nb, 40.0 * T))
+    X = jnp.asarray(rng.standard_normal((5, 16)))
+    sets = [(p["Wp"], p.get("Qp"), p["bp"], Jb)]
+    Ft = np.asarray(tm.tree_free_energy(p["W"], p["Q"], p["b"], sets, X, T))
+    geomb = lm.patch_geometry(16, p["Wp"].shape[0], p["Wp"].shape[2])
+    A = np.asarray(tm._patch_fields(p["Wp"], p.get("Qp"), p["bp"], geomb.unfold(X)))             # (P, B, S)
+    ag = np.asarray(X @ p["W"].T + (X * X) @ p["Q"].T + p["b"])                                  # (B, K)
+    from scipy.special import logsumexp as _lse
+    blk = np.stack([_lse(A[:, :, g * Nb:(g + 1) * Nb] / T, axis=-1).sum(axis=0) for g in range(Kb)], axis=1)   # (B, K)
+    Fd = -T * _lse(ag / T + blk, axis=1)
+    g1 = np.asarray(tm.tree_force(p["W"], p["Q"], p["b"], sets, X, T))
+    g2 = np.asarray(jax.grad(lambda x: jnp.sum(tm.tree_free_energy(p["W"], p["Q"], p["b"], sets, x, T)))(X))
+    Jr = np.asarray(Jb)
+    check(np.max(np.abs(Ft - Fd)) < 1e-10 * max(1.0, np.max(np.abs(Fd))) and np.max(np.abs(g1 - g2)) < 1e-9 * np.max(np.abs(g2))
+          and Jr.shape == (p["Wp"].shape[0], Kb, Kb * Nb) and np.all((Jr == 0) == ((np.arange(Kb * Nb)[None] // Nb) == np.arange(Kb)[:, None])[None]),
+          f"H. block J ({Kb} global states x {Nb} templates): tree free energy = mixture over global states of block-wise "
+          f"patch models (max diff {np.max(np.abs(Ft - Fd)):.1e}); cheap force = autodiff (rel. {np.max(np.abs(g1 - g2)) / np.max(np.abs(g2)):.1e})")
+
     print(f"test_tree: {'ALL PASSED' if not FAIL else str(len(FAIL)) + ' FAILED'}", flush=True)
     raise SystemExit(1 if FAIL else 0)
 

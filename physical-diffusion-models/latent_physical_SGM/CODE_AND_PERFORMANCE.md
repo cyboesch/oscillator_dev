@@ -7881,3 +7881,44 @@ at the best quench (locked model 20.20). It keeps improving very slowly and stay
 - The fixed dwell and the slowed process are behind the step corrector at any setting tried.
 - The energy mix (only the t = 0 energy, swept from x^2 / 2) fails on CIFAR and on CelebA-32.
 - Architecture gains and sampling gains add; about 50 on CIFAR is what sampling alone gets from the present best model.
+
+### "M x N coupling": patch templates per global state, first runs on ten-digit MNIST (submitted 2026-12-09; also in the tree folder's README)
+
+**The idea (Vedansh, a student taking over; relayed by the user 2026-12-09).** Instead of patch templates per position
+or one set for all, every global template gets its own N patch templates ("trucks need other parts than animals"):
+the set of patch templates is coupled to its global template. If K (= M) global templates represent the data set,
+N templates per global template capture the variation within each.
+
+**In this code.** It is the tree with a larger patch unit and a fixed gate: every patch unit has S = K N states in K
+blocks of N, and J_p[g, s] = 0 for the states of block g, -40 T for all others. Then
+F = -T log sum_g exp(a_g / T) prod_p sum_{s in block g} exp(a_ps / T): a mixture over the global states of patch models
+with their own dictionaries (test_tree.py check H: equal to that formula to 1e-11; force = autodiff). Our tree is
+the other extreme: one dictionary common to all global states, and J (learned from zero) only changes how likely
+each template is. With J trained from the block start the gate can soften and templates can be shared.
+The block version needs no new kind of coupling (the same two-body J, held at large values).
+
+**Code (branch `MxN_couplings`, created from `shared_patch_dictionary`):** `train_tree.py --tree --tree-block N`
+(`--tree-block-penalty`, default 40 T; `--tree-block-learn` trains J from the block start; with `--patch-shared` one
+dictionary per block for all positions), `tree_model.block_J`, `tree_model.block_patch_clusters` (the start templates
+of block g are k-means centres of the patches of the images in image cluster g, which is global state g at the
+start). Not built: a dedicated implementation whose cost grows with K N instead of K^2 N (worth it only if this works).
+
+**Runs: ten-digit MNIST, K = 16, patches 16x16 every 4 px from slice 10 and 8x8 every 2 px from slice 55, seed 1**
+(`jobs/submit_mxn_2026-12-09.sh`; submitted 04:00). Every run: SDE and SNR corrector with 2 / 10 / 20 steps, each
+quenched for 0.5 / 0.7 / 1 / 1.4 (the user: combine it with the corrector steps and the quench), Inception FID.
+
+| run | patch states | J | train | sampling | FID |
+|---|---|---|---|---|---|
+| M x N = 16 x 8, blocks per position | 128 | block, fixed | 4415173 | 4415174-77 | 4415178 |
+| M x N = 16 x 8, blocks shared over positions | 128 | block, fixed | 4415179 | 4415180-83 | 4415184 |
+| M x N = 16 x 8, blocks per position | 128 | block start, trained | 4415185 | 4415186-89 | 4415190 |
+| M x N = 16 x 16, blocks shared over positions | 256 | block, fixed | 4415191 | 4415192-95 | 4415196 |
+| control: our tree | 128 | from zero, trained | 4415197 | 4415198-201 | 4415202 |
+| control: our tree | 64 | from zero, trained | 4415203 | 4415204-07 | 4415208 |
+| baselines, same evaluation: locked K16; K784 + locked patches | 64 | none | (exist) | 4415209-16 | 4415217 |
+
+To beat (Inception FID, n = 2000, quench 1): locked K16 14.39, with 2-step corrector 12.00; K784 + locked patches
+10.01, with corrector **9.19** (the best ten-digit MNIST number). The baselines are re-evaluated with the longer
+correctors and the quench scan so that the comparison is like for like.
+Not smoke-tested on the GPU: two short test trainings were cancelled unstarted because the queue's estimate was
+12-15; the first real run that reaches slice 10 is the test. The tree has never been run on MNIST before.
