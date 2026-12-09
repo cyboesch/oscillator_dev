@@ -1154,3 +1154,143 @@ can improve" is read as covering it.
 10 steps, quench 0.5 / 0.7 / 1 / 1.4: locked 4401926; tree + 4 x late steps (the best CelebA-32 model, 17.72) 4401927; that
 model's SDE set re-quenched at 0.7 and 1.4 4401928; Inception 4401929. To compare with: locked 20.20 (2 steps 19.95), tree + 4 x
 late steps 17.72.
+
+### RESULTS 2026-12-07 04:00: 40 corrector steps = 49.91 on CIFAR; the energy mix fails on CIFAR; CelebA-32 best 16.58
+
+**More corrector steps, CIFAR best model (Inception 4401900; sampling 1 h 11 and 1 h 14):**
+
+| SNR corrector steps | quench 0.3 | 0.5 | 0.7 | 1 | best |
+|---|---|---|---|---|---|
+| 5 | - | 58.91 | 55.65 | 57.52 | 55.65 |
+| 10 | 62.85 | 54.96 | 53.54 | 56.27 | 53.54 |
+| 20 | 55.94 | 50.39 | 50.42 | 54.86 | 50.39 |
+| 40 | 52.74 | **49.91** | 51.29 | 56.25 | 49.91 |
+
+The gain is levelling off: -3.1 from 10 to 20 steps, -0.5 from 20 to 40. New best grey CIFAR number 49.91
+(noise start, nothing retrained; 69.17 without corrector).
+
+**Energy mix on the CIFAR best model (the user's adiabatic idea; Inception 4401898; sampling 1 h 04 / 4 h 00 / 15 h 44):**
+
+| sweep time S | quench 0.5 | quench 1 | quench 2 |
+|---|---|---|---|
+| 5 | 265.98 | 283.54 | 301.62 |
+| 20 | 253.64 | 271.63 | 293.11 |
+| 80 | 249.34 | 269.97 | 292.03 |
+
+It fails on CIFAR: 249 at best, against 58.63 for the slowed process of the same device time (16 x). A longer sweep
+helps very little (266 -> 254 -> 249). Images not looked at yet. Caveat as before: F_0 is the last slice of a normal
+run; it was never trained to be good far from clean images, which is where this sweep starts.
+
+**10-step corrector on CelebA-32 (Inception 4401929; sampling 54 and 56 min):**
+
+| model | SDE, quench 0.7 / 1 / 1.4 | 10 steps, quench 0.5 / 0.7 / 1 / 1.4 |
+|---|---|---|
+| locked | - / 20.20 / - (2 steps: 19.95) | 19.49 / **19.08** / 21.05 / 24.06 |
+| tree + 4 x late steps | 17.47 / 17.72 / 19.33 | **16.58** / 17.06 / 19.22 / 21.59 |
+
+The longer corrector helps on the paper's dataset too, by about 1: locked 20.20 -> 19.08, best CelebA-32 model
+17.72 -> 16.58 (new best CelebA-32 number; 17.47 from the shorter quench alone). The best quench is again shorter
+with the longer corrector.
+
+Still running at 04:00 on 12-07: slowed process 32 x and 64 x (CIFAR best model), energy mix S = 320 (CelebA-32).
+CelebA-32 energy mix S = 5 / 20 / 80 and slowed 4 x / 16 x are sampled; early Inception job 4406629.
+
+**Galleries (jobs 4406701, 4406702; linked in the main galleries folder), looked at:**
+- `2026-12-07_cifar10-grey_best-model-tree-on-shared-256-states_SNR-corrector-0-2-10-20-40-steps_each-at-its-best-quench`:
+  with 20 and 40 steps the images have dark, compact figures on plain bright or grey backgrounds, straight edges and
+  horizon-like lines; several read as "a vehicle", "a boat on water", "a bird or animal on a ground" at a glance,
+  more than in the 10-step row. None is an object one could name with confidence. One of the sixteen in the 40-step
+  row is almost blank white. Still a gain of degree.
+- `2026-12-07_celeba32_SNR-corrector-10-steps_vs_no-corrector_locked-and-tree-with-4x-late-steps_each-at-its-best-quench`:
+  faces with the 10-step corrector are other faces, smoother and more regular (fewer broken eyes and mouths, fewer
+  odd shadows) and somewhat more alike; no new defect seen.
+
+**CelebA-32 locked: energy mix and slowed process (Inception 4406629):**
+
+| run | quench 0.5 | quench 1 |
+|---|---|---|
+| energy mix, S = 5 | 183.27 | 181.40 |
+| energy mix, S = 20 | 158.91 | 174.08 |
+| energy mix, S = 80 | 157.74 (269.22 before the quench) | 179.58 |
+| slowed process 4 x | 20.90 | 21.10 |
+| slowed process 16 x | 20.73 | 23.58 |
+
+The energy mix fails on aligned faces as well (158 at best against 20.20), so its failure on CIFAR is not about
+CIFAR. The slowed process does not help the locked CelebA-32 model (20.7-20.9 against 20.20; quench 2 not shown,
+worse), in line with the dwell of 11-25; the 10-step corrector does (19.08). S = 320 still running.
+
+### Submitted 2026-12-07 04:50 on the user's go: three groups of sampling-only runs
+
+| group | runs (job) | FID job | compare with |
+|---|---|---|---|
+| 1. 20-step corrector on the other CIFAR models (quench 0.3-1.4) | locked 4406725, tree 4406726, shared 1024 4406727 | 4406728 | best model 50.39 at 20 steps; 2 steps: 69.92 / 64.35 / 64.28 |
+| 2. 10- and 20-step corrector on CelebA-64 (quench 0.5 / 0.7 / 1; chunk 25, 160 G) | locked 4406729 (10), 4406731 (20); tree 4406730 (10), 4406732 (20) | 4406733 | dwell 0.3: locked 36.46, tree 35.54; SNR 2 steps 38.16 |
+| 3. second sample set (`--set ext`) for the headline numbers | CIFAR best model, 40 steps 4406734; CelebA-32 tree + 4 x late steps, 10 steps 4406735 | 4406736, 4406737 | 49.91 and 16.58 on the first set |
+
+Questions: do the architecture gains survive a strong corrector; does the step corrector beat the dwell on CelebA-64;
+how much of the headline numbers is sampling noise and quench selection.
+
+### RESULTS 2026-12-09: groups 1-3, the slowed process has an optimum near 16 x, energy mix complete
+
+**Group 1: 20-step corrector on the other CIFAR models (Inception 4406728).** Best quench in brackets:
+
+| model | 2 steps | 20 steps |
+|---|---|---|
+| locked | 69.92 (1.4) | 64.42 (1) |
+| tree (per position) | 64.35 (1.4) | 56.86 (1) |
+| shared, 1024 states | 64.28 (0.7) | 54.38 (0.5) |
+| tree on 256 shared states | 61.66 (1) | 50.39 (0.5) |
+
+The order of the models is kept under a strong corrector and the distances grow: the better the model, the more it
+gains (locked -5.5, tree -7.5, shared 1024 -9.9, best -11.3). Architecture and sampling gains add.
+
+**Group 2: corrector on CelebA-64 (Inception 4406733; sampling 7-8 h each).**
+
+| model | no corrector | SNR 2 steps | dwell 0.3 | 10 steps, quench 0.5 / 0.7 / 1 | 20 steps, quench 0.5 / 0.7 / 1 |
+|---|---|---|---|---|---|
+| locked | 43.15 | 38.16 | 36.46 | 43.48 / 37.68 / **34.32** | 43.61 / 38.21 / 35.63 |
+| tree | 42.39 | - | 35.54 | 43.37 / 37.72 / 34.56 | 42.67 / 37.23 / **34.43** |
+
+New best CelebA-64 numbers (34.3-34.4, about 2 better than the dwell). FID still falls towards the longest quench
+tried, so the best quench was not reached: re-quenched at 1.4 and 2 (jobs :4415142:4415143:4415144:4415145, Inception 4415146).
+10 and 20 steps are level; locked and tree are level.
+
+**Group 3: second sample set for the headline numbers (Inception 4406736, 4406737).**
+
+| number | first set | second set |
+|---|---|---|
+| CIFAR best model, 40 steps, quench 0.5 / 0.7 | 49.91 / 51.29 | 51.30 / 52.34 |
+| CelebA-32 tree + 4 x late steps, 10 steps, quench 0.5 / 0.7 | 16.58 / 17.06 | 16.34 / 16.78 |
+
+The sets differ by 1.4 on CIFAR and 0.2 on CelebA-32. Quote CIFAR as about 50-51, not 49.9.
+
+**Slowed process beyond 16 x, CIFAR best model (Inception 4401899; sampling 27.6 h and 55.5 h).**
+
+| slow-down | 1 x | 2 x | 4 x | 9 x | 16 x | 32 x | 64 x |
+|---|---|---|---|---|---|---|---|
+| best FID | 69.17 | 65.86 | 63.27 | 61.08 | **58.63** | 63.61 | 70.87 |
+
+(32 x and 64 x at quench 0.3 / 0.5 / 1: 66.78 / 63.61 / 70.56 and 72.59 / 70.87 / 76.11.) Slower is NOT better
+without limit: the optimum is near 16 x, and at 64 x the samples are worse than with today's process. So the fully
+adiabatic limit, equilibrium in the model's own energy, is worse than a moderately slow sweep: the model's
+equilibrium is not good enough, and the transport part of the fast process was helping.
+
+**Energy mix, CelebA-32 locked, complete (Inception 4401907):** S = 5 / 20 / 80 / 320: 181.4 / 158.9 / 157.7 / 148.2
+at the best quench (locked model 20.20). It keeps improving very slowly and stays far off.
+
+**Where the sampling question stands (2026-12-09).** Best numbers, each at its best quench, nothing retrained:
+
+| dataset, model | no corrector | best sampling | how |
+|---|---|---|---|
+| grey CIFAR, tree on 256 shared states | 69.17 | about 50-51 (49.91 and 51.30 on two sample sets) | SNR corrector, 40 steps, quench 0.5 |
+| CelebA-32, tree + 4 x late steps | 17.47 | 16.58 / 16.34 (two sample sets) | SNR corrector, 10 steps, quench 0.5 |
+| CelebA-32, locked | 20.20 | 19.08 | SNR corrector, 10 steps, quench 0.7 |
+| CelebA-64, locked | 43.15 | 34.32 (longer quench pending, 4415146) | SNR corrector, 10 steps, quench 1 |
+| CelebA-64, tree | 42.39 | 34.43 (same) | SNR corrector, 20 steps, quench 1 |
+
+- The step corrector (10-20 steps, quench chosen per model) is the best method on all three datasets and costs
+  about as much as plain sampling; its gain levels off between 20 and 40 steps.
+- A moderately slowed process helps (optimum near 16 x on CIFAR), full equilibrium does not (64 x is worse than 1 x).
+- The fixed dwell and the slowed process are behind the step corrector at any setting tried.
+- The energy mix (only the t = 0 energy, swept from x^2 / 2) fails on CIFAR and on CelebA-32.
+- Architecture gains and sampling gains add; about 50 on CIFAR is what sampling alone gets from the present best model.
