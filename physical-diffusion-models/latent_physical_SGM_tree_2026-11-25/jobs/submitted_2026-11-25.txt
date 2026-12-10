@@ -171,3 +171,4 @@ CelebA-32 baselines under the same evaluation (locked K16; existing tree with 64
 --- 2026-12-10 variant 3 + 4: block templates per global state AND no pixel couplings of the global unit (the user's question)
 mnist28_d0123456789: MxN-16x8-per-position_J-fixed_no-global-pixel-couplings: train 4420068; sampling:4420069:4420070:4420071:4420072 FID 4420073
 celeba32g: MxN-16x8-per-position_J-fixed_no-global-pixel-couplings: train 4420074; sampling:4420075:4420076:4420077:4420078 FID 4420079
+2026-12-10 gallery MNIST M x N vs tree: 4420768

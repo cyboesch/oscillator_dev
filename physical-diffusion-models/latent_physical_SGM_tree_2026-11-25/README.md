@@ -1415,3 +1415,68 @@ needed. 16 x 8, blocks per position, seed 1, full evaluation as the other runs:
 
 Not tested before submission (the combination of two tested options); the first run to pass slice 10 is the test.
 For reference, variant 3 with a common dictionary gave 19.01 on CelebA-32 (tree 18.28).
+
+**Figure of the five architecture variants (2026-12-10):** `figures/architecture_variants_2026-12-10.png` (and `.svg`),
+drawn by `make_architecture_figure.py` (`sbatch jobs/run_cpu.sh make_architecture_figure.py`): 1 locked model, 2 tree,
+3 tree without pixel couplings of the global unit, 4 templates per global state, 5 = 4 without pixel couplings of the
+global unit. `*.png` is ignored by git; the `.svg` and the script are not.
+
+**First M x N score, ten-digit MNIST (2026-12-10 04:30; Inception 4415184, still scoring): 16 x 8 with blocks SHARED over
+positions, fixed gate.** Quench 0.5 / 0.7 / 1 / 1.4: no corrector 54.62 / 52.53 / 50.10 / 47.74; 2 steps 48.77 / 46.81 /
+44.98 / 43.16; 10 steps 46.12 / 44.91 / 43.78 / **42.92**; 20 steps 49.91 / 49.04 / 48.22 / 47.67. Far worse than the
+locked model (11.95) and the tree (6.72). Expected direction for this layout: eight templates per global state for
+every position of an aligned data set is very little (a shared 64-state dictionary cost CelebA-32 16 FID), and its
+training loss was the worst of all runs. The per-position layout is the fair test on MNIST; its score is pending
+(4415178). The CelebA-32 runs (4420016 / 22 / 28) and both variant-5 runs (4420068 / 74) started at 04:14-04:26 and
+passed or are at the patch switch-on without error.
+
+**M x N with blocks PER POSITION, ten-digit MNIST (2026-12-10 04:50; Inception 4415178, the 20-step rows still scoring):**
+quench 0.5 / 0.7 / 1 / 1.4: no corrector 9.43 / 8.88 / 8.45 / **8.22**; 2 steps 8.88 / 8.51 / 8.29 / **8.27**; 10 steps 10.43 /
+10.23 / 10.17 / 10.19.
+
+| ten-digit MNIST, K = 16, best quench | SDE | 2-step corrector |
+|---|---|---|
+| locked (no coupling between hidden units) | 14.03 | 11.95 |
+| K784 + locked patches | 9.81 | 9.16 |
+| M x N 16 x 8, blocks shared over positions | 47.74 | 43.16 |
+| **M x N 16 x 8, blocks per position** | **8.22** | **8.27** |
+| **tree, 64 states, J learned** | **7.19** | **6.72** |
+
+With per-position blocks the idea works: it beats the locked model by 4-6 and the K784 model by about 1, with 16
+global states. It is 1.0-1.5 behind the tree with a common 64-state dictionary. Pending: the trained gate (4415190),
+the tree with 128 states (4415202), 16 x 16 (training), variant 5 (training), and everything on CelebA-32.
+
+### RESULTS 2026-12-10 09:00: ten-digit MNIST, all 16 x 8 runs and the 128-state tree; CelebA-32 baselines re-evaluated
+
+**Ten-digit MNIST, K = 16 (Inception 4415178, 4415190, 4415202, 4415208, 4415184), each at its best quench:**
+
+| model | patch states | SDE | 2 steps | 10 steps | 20 steps |
+|---|---|---|---|---|---|
+| locked | 64 | 14.03 | 11.95 | 12.05 | 17.03 |
+| tree, common dictionary | 64 | 7.19 | 6.72 | 7.89 | 9.03 |
+| **tree, common dictionary** | 128 | **6.35** | 6.55 | 7.43 | 7.84 |
+| templates per global state, blocks per position, fixed gate | 16 x 8 | 8.22 | 8.27 | 10.17 | 11.37 |
+| the same, gate trained from the block start | 16 x 8 | 8.08 | 8.21 | 9.95 | 11.37 |
+| templates per global state, blocks shared over positions | 16 x 8 | 47.74 | 43.16 | 42.92 | 47.67 |
+
+- **At equal size (128 patch states) the tree with a common dictionary is ahead by 1.9 (SDE) and 1.7 (corrector).**
+  6.35 is the new best ten-digit MNIST number.
+- **Letting the gate learn changes nothing** (8.08 / 8.21 against 8.22 / 8.27): the hard gate is not what holds the
+  block model back; templates that start as the property of one global state stay that way.
+- More states help the tree (64 -> 128: 7.19 -> 6.35 SDE).
+- Gallery looked at (4420768, `out/galleries/2026-12-10_mnist-ten-digits_K16_templates-per-global-state-16x8_vs_tree-with-common-dictionary_SDE_quench1.4`,
+  linked in the main folder; same start per column): the per-position block rows draw the same digits as the tree
+  rows, with a few more broken or dotted strokes; fixed and trained gate are nearly identical image by image. The
+  shared-block row has fragmented and smeared digits, which looks like too few templates, not like a fault in the code.
+
+**CelebA-32 baselines under the full evaluation (Inception 4420042), quench 0.5 / 0.7 / 1 / 1.4:**
+
+| model | SDE | 2 steps | 10 steps | 20 steps |
+|---|---|---|---|---|
+| locked | 23.93 / 20.74 / 20.20 / 21.67 | 20.95 / 19.19 / 19.95 / 22.22 | 19.49 / 19.08 / 21.05 / 24.06 | **18.76** / 18.85 / 21.35 / 24.75 |
+| tree, 64 states | 21.93 / 18.78 / 18.28 / 19.76 | 19.26 / 17.58 / 18.27 / 20.38 | 17.95 / **17.54** / 19.34 / 22.05 | 18.37 / 18.19 / 20.14 / 22.83 |
+
+Numbers to beat on CelebA-32 for the runs in training: tree 64 states 18.28 (SDE), 17.54 (10 steps); locked 20.20, 18.76.
+
+Still running at 09:00: MNIST 16 x 16 shared (slice 96), variant 5 on MNIST and CelebA-32 (slice 60), CelebA-32 16 x 8
+per position / shared and the 128-state tree (slice 61).
