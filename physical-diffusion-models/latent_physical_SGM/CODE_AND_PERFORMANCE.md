@@ -7922,3 +7922,83 @@ To beat (Inception FID, n = 2000, quench 1): locked K16 14.39, with 2-step corre
 correctors and the quench scan so that the comparison is like for like.
 Not smoke-tested on the GPU: two short test trainings were cancelled unstarted because the queue's estimate was
 12-15; the first real run that reaches slice 10 is the test. The tree has never been run on MNIST before.
+
+### Ten-digit MNIST, 2026-12-10: the tree gives 6.72 (best so far); baselines re-evaluated; M x N runs nearly trained (also in the tree folder's README)
+
+The GPU nodes came back on 12-09 about 10:10; all six trainings started then. State at 03:15 on 12-10: the 64-state
+tree control is trained (13 h 53) and scored; the three 16 x 8 runs and the 128-state control are at slice 98 of 99
+(22 min per slice); the 16 x 16 run at slice 85. The new option runs without error (first GPU test of the code).
+
+**Baselines under the full evaluation (Inception 4415217), ten-digit MNIST, Inception FID, n = 2000:**
+
+| model | no corrector, quench 0.5 / 0.7 / 1 / 1.4 | 2 steps | 10 steps | 20 steps |
+|---|---|---|---|---|
+| locked K16 | 15.29 / 14.81 / 14.39 / 14.03 | 12.36 / 12.15 / 12.00 / **11.95** | 12.05 / 12.06 / 12.14 / 12.29 | 17.03 / 17.09 / 17.19 / 17.34 |
+| K784 + locked patches | 10.62 / 10.27 / 10.01 / 9.81 | 9.48 / 9.29 / 9.19 / **9.16** | 10.90 / 10.89 / 10.93 / 11.00 | 13.22 / 13.26 / 13.36 / 13.47 |
+
+On MNIST a longer corrector does NOT help (unlike CIFAR and CelebA): 2 steps are the best, 20 steps are clearly worse.
+The quench matters little (best at 1.4, a few tenths).
+
+**Control: our tree on MNIST (K16, per-position 64 states, J trained from zero; train 4415203, Inception 4415208):**
+
+| | quench 0.5 / 0.7 / 1 / 1.4 |
+|---|---|
+| no corrector | 7.69 / 7.46 / 7.27 / **7.19** |
+| 2 steps | 6.91 / 6.79 / **6.72** / 6.74 |
+| 10 steps | 7.89 / 7.92 / 8.02 / 8.15 |
+| 20 steps | 9.03 / 9.06 / 9.17 / 9.33 |
+
+**The tree alone halves the locked model's FID (14.03 -> 7.19; 11.95 -> 6.72) and beats the best MNIST model so far
+(K784 + patches, 9.16) with 16 global states.** The tree had never been run on MNIST. Gallery looked at (4419831,
+`out/galleries/2026-12-10_mnist-ten-digits_tree-K16-64-states_vs_locked-K16_vs_K784-with-patches_SDE-and-2-step-corrector_each-at-its-best-quench`,
+linked in the main folder): in the SDE rows (same start per column) the tree's digits are whole and clean where the
+locked model's are broken or have stray strokes; a few remain ambiguous in every row.
+
+**Training-image loss at the end of a slice (lower is better; not a reliable guide to samples):**
+
+| slice (t) | locked | tree 64 | tree 128 | 16 x 8 per position, fixed | 16 x 8 shared, fixed | 16 x 8 per position, trained | 16 x 16 shared, fixed |
+|---|---|---|---|---|---|---|---|
+| 40 (2.98) | -19127 | -19168 | -19185 | -19161 | -19021 | -19161 | -19078 |
+| 60 (1.97) | -19072 | -19102 | -19143 | -19041 | -18786 | -19042 | -18935 |
+| 80 (0.96) | -20932 | -20944 | -21066 | -20772 | -20241 | -20777 | -20499 |
+| 97 (0.10) | -72295 | -72169 | -72906 | -69297 | -65329 | -69143 | - |
+
+The block models fit the training images worse than the trees with a common dictionary at every noise level, the
+shared-block ones by far; the trained gate stays at the fixed one's loss. Samples pending.
+
+**CelebA-64, longer quench for the corrector sets (Inception 4415146):** 10 steps, quench 1 / 1.4 / 2: locked 34.32 /
+35.66 / 41.58, tree 34.56 / 36.14 / 42.17; 20 steps: locked 35.63 / 38.18 / 44.99, tree 34.43 / 36.69 / 43.60.
+Quench 1 was the best: the CelebA-64 numbers of 12-09 stand (locked 34.32, tree 34.43).
+
+### "M x N coupling" on CelebA-32 (submitted 2026-12-10 03:55; the user: submit now, MNIST and CelebA behave differently)
+
+Same recipe as on MNIST (`PROB=celeba32g RUNS="..." bash jobs/submit_mxn_2026-12-09.sh`), K = 16, seed 1; every run with
+SDE and 2 / 10 / 20 corrector steps, each quenched for 0.5 / 0.7 / 1 / 1.4.
+
+| run | patch states | J | train | sampling | FID |
+|---|---|---|---|---|---|
+| M x N = 16 x 8, blocks per position | 128 | block, fixed | 4420016 | 4420017-20 | 4420021 |
+| M x N = 16 x 8, blocks shared over positions | 128 | block, fixed | 4420022 | 4420023-26 | 4420027 |
+| control: our tree | 128 | from zero, trained | 4420028 | 4420029-32 | 4420033 |
+| baselines, same evaluation: locked K16; existing tree with 64 states | 64 | none / trained | (exist) | 4420034:4420035:4420036:4420037:4420038:4420039:4420040:4420041 | 4420042 |
+
+Left out until the MNIST runs say more: the trained-gate variant and 16 x 16. To compare with: locked 20.20 (10-step
+corrector 19.08), tree with 64 states 18.28, tree + 4 x late steps 17.47 (16.58 with 10 steps). The 16 x 8 trainings
+took 17 h 20 on MNIST; the 64-state tree took 13 h 40 on CelebA-32.
+
+### Variant 3 + 4: templates per global state, and no pixel couplings of the global unit (submitted 2026-12-10 04:05; the user asked)
+
+`--tree --tree-block 8 --tree-top-only` (the guard that forbade the combination is removed): the global unit has
+W = Q = 0 (never trained) and b = T log P(g); its states differ only by their blocks of patch templates, with the
+fixed block J. The model is then a plain mixture over K global states of patch models with their own dictionaries,
+F = -T log sum_g exp(b_g / T) prod_p sum_{s in block g} exp(a_ps / T): strictly layered (global -> patches -> pixels).
+The block start already makes the global states different, so the co-occurrence start of the earlier variant 3 is not
+needed. 16 x 8, blocks per position, seed 1, full evaluation as the other runs:
+
+| data set | train | sampling | FID |
+|---|---|---|---|
+| ten-digit MNIST | 4420068 | 4420069-72 | 4420073 |
+| CelebA-32 | 4420074 | 4420075-78 | 4420079 |
+
+Not tested before submission (the combination of two tested options); the first run to pass slice 10 is the test.
+For reference, variant 3 with a common dictionary gave 19.01 on CelebA-32 (tree 18.28).
