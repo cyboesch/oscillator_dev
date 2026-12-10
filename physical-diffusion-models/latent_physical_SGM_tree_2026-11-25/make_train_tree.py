@@ -110,8 +110,10 @@ import tree_model as tm  # noqa: E402  (--tree)
             config["tree_j_init_scale"] = float(args.tree_j_init_scale)
         config["tree_model_sha256"] = lm.sha256_file(os.path.abspath(tm.__file__))
         if args.tree_block:                      # N patch templates per global state
-            if args.tree_block < 1 or args.tree_top_only or not (args.tree_block_penalty > 0):
-                raise ValueError("--tree-block N >= 1, a penalty > 0, and not with --tree-top-only")
+            if args.tree_block < 1 or not (args.tree_block_penalty > 0):
+                raise ValueError("--tree-block N >= 1 and a penalty > 0")
+            # with --tree-top-only (2026-12-10): the global unit has no pixel couplings and its states differ only by
+            # their blocks of patch templates; J is the block pattern (the co-occurrence start is not used), b = T log P(g)
             tm.BLOCK = {"K": int(args.K), "N": int(args.tree_block), "shared": bool(args.patch_shared),
                         "km_seed": 100 * (args.seed - lm.KEY_SEED)}
             lm.patch_clusters = tm.block_patch_clusters      # block-wise start templates (also for --patch-shared)

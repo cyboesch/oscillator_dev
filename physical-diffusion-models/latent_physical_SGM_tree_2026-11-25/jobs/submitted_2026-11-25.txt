@@ -162,3 +162,12 @@ MxN-16x16-shared_J-fixed: run mnist28_d0123456789_K16_ema_potts_quad_local_quart
 tree-128-states_J-from-zero: run mnist28_d0123456789_K16_ema_potts_quad_local_quartic_r1_lin_pooled_mixst_tree_J-from-zero-control_patch16s4S128on10+patch8s2S128on55_seed1; train 4415197; sampling:4415198:4415199:4415200:4415201 FID 4415202
 tree-64-states_J-from-zero: run mnist28_d0123456789_K16_ema_potts_quad_local_quartic_r1_lin_pooled_mixst_tree_J-from-zero-control_patch16s4S64on10+patch8s2S64on55_seed1; train 4415203; sampling:4415204:4415205:4415206:4415207 FID 4415208
 MNIST baselines under the same evaluation (locked K16; K784 + locked patches): sampling:4415209:4415210:4415211:4415212:4415213:4415214:4415215:4415216 FID 4415217
+2026-12-10 gallery MNIST tree vs baselines: 4419831
+--- 2026-12-10 MxN coupling on CelebA-32 (the user: submit now, MNIST will not transfer anyway)
+MxN-16x8-per-position_J-fixed: run celeba32g_K16_ema_potts_quad_local_quartic_r1_lin_pooled_mixst_tree_MxN-16x8-per-position-blocks_J-fixed_patch16s4S128on10+patch8s2S128on55_seed1; train 4420016; sampling:4420017:4420018:4420019:4420020 FID 4420021
+MxN-16x8-shared_J-fixed: run celeba32g_K16_ema_potts_quad_local_quartic_r1_lin_pooled_mixst_tree_MxN-16x8-shared-blocks_J-fixed_patch16s4S128on10+patch8s2S128on55_seed1; train 4420022; sampling:4420023:4420024:4420025:4420026 FID 4420027
+tree-128-states_J-from-zero: run celeba32g_K16_ema_potts_quad_local_quartic_r1_lin_pooled_mixst_tree_J-from-zero-control_patch16s4S128on10+patch8s2S128on55_seed1; train 4420028; sampling:4420029:4420030:4420031:4420032 FID 4420033
+CelebA-32 baselines under the same evaluation (locked K16; existing tree with 64 states): sampling:4420034:4420035:4420036:4420037:4420038:4420039:4420040:4420041 FID 4420042
+--- 2026-12-10 variant 3 + 4: block templates per global state AND no pixel couplings of the global unit (the user's question)
+mnist28_d0123456789: MxN-16x8-per-position_J-fixed_no-global-pixel-couplings: train 4420068; sampling:4420069:4420070:4420071:4420072 FID 4420073
+celeba32g: MxN-16x8-per-position_J-fixed_no-global-pixel-couplings: train 4420074; sampling:4420075:4420076:4420077:4420078 FID 4420079
