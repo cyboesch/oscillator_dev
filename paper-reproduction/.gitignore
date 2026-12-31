@@ -1,0 +1,6 @@
+__pycache__/
+restored/
+plots/
+*.tmp
+.archive-tmp-*/
+!reference-plots/*.png

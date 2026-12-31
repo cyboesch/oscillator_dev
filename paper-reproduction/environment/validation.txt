@@ -1,0 +1,21 @@
+Preservation audit: December 31, 2026
+
+Existing SIF: container/container_image.sif
+No rebuild, package installation, training, or sampling was performed.
+
+CPU-only module import check, with source bind-mounted read-only:
+
+apptainer exec --cleanenv \
+  --env JAX_PLATFORMS=cpu,MPLBACKEND=Agg,PYTHONDONTWRITEBYTECODE=1 \
+  --bind "$PWD/physical-diffusion-models:/physical-diffusion-models:ro" \
+  container/container_image.sif python3 -c \
+  'import sys; sys.path.insert(0,"/physical-diffusion-models"); import jax, diffrax, equinox, optax, numpy, scipy, matplotlib; import physical_diffusion_fns.helper_fns, physical_diffusion_fns.network_fns, physical_diffusion_fns.network_fns_memory_efficient, physical_diffusion_fns.learning_fns, physical_diffusion_fns.learning_fns_memory_efficient, physical_diffusion_fns.plotting_fns; print("CPU import smoke test: OK"); print("JAX",jax.__version__)'
+
+Exit code: 0
+Output:
+CPU import smoke test: OK
+JAX 0.4.33
+
+This verifies imports in the existing container only. It does not verify GPU
+availability on another machine, fresh installation, full retraining, numerical
+agreement of new trajectories, or the appearance of regenerated figures.

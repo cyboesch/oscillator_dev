@@ -1,0 +1,600 @@
+{
+  "format": 1,
+  "description": "Old non-latent paper: original MNIST training data, July checkpoint/final samples and November Fig1 replay. Lossless preservation of locally available numerical artifacts.",
+  "source_commit": "5e1abad0614b40a4572b47a4551b18ebbc225e3c",
+  "limitations": [
+    "Original Gaussian-mixture numerical caches were not found; tracked notebook embedded plots preserved separately.",
+    "Original container SIF is separate (7.45 GB); exact freeze and SHA256 captured in environment/.",
+    "Revised November manuscript source/PDF has not been located; archived arXiv v4 has different figure numbering.",
+    "This archive does not certify a fresh training rerun or bitwise agreement across hardware."
+  ],
+  "files": [
+    {
+      "path": "physical-diffusion-models/out/2026_07_08/problems/MNIST_generation/labels_[0, 1]_resolution_28_x_28/n_couplings_14_Temp_0.02_energy_fn_type_6th_order_duffing_coupling/added_gaussian_noise_std_0.01_key_seed_1_additional_rescaling_1/training_method_SM_at_kbT_minimal_memory_solve_opt_in_reverse_True_exp_time_pts_False_t_forward_5.0_n_timesteps_100_sigma_forward_1.0_lr_2e-05_to_0.002_epochs_100000_batch_512_window_1000_tol_0.001_to_0.001_patience_300_to_100_/opt_per_time_plots/params_history.npy",
+      "bytes": 436452928,
+      "sha256": "37cfe46ef805a39129c265a0c17aaf6cf2b4e3b2ec7d8f55725e1cd66c227249"
+    },
+    {
+      "path": "physical-diffusion-models/out/2026_07_08/problems/MNIST_generation/labels_[0, 1]_resolution_28_x_28/n_couplings_14_Temp_0.02_energy_fn_type_6th_order_duffing_coupling/added_gaussian_noise_std_0.01_key_seed_1_additional_rescaling_1/training_method_SM_at_kbT_minimal_memory_solve_opt_in_reverse_True_exp_time_pts_False_t_forward_5.0_n_timesteps_100_sigma_forward_1.0_lr_2e-05_to_0.002_epochs_100000_batch_512_window_1000_tol_0.001_to_0.001_patience_300_to_100_/opt_per_time_plots/current_time_index.txt",
+      "bytes": 3,
+      "sha256": "ad57366865126e55649ecb23ae1d48887544976efea46a48eb5d85a6eeb4d306"
+    },
+    {
+      "path": "physical-diffusion-models/out/2026_07_08/problems/MNIST_generation/labels_[0, 1]_resolution_28_x_28/n_couplings_14_Temp_0.02_energy_fn_type_6th_order_duffing_coupling/added_gaussian_noise_std_0.01_key_seed_1_additional_rescaling_1/training_method_SM_at_kbT_minimal_memory_solve_opt_in_reverse_True_exp_time_pts_False_t_forward_5.0_n_timesteps_100_sigma_forward_1.0_lr_2e-05_to_0.002_epochs_100000_batch_512_window_1000_tol_0.001_to_0.001_patience_300_to_100_/opt_per_time_plots/final_states_non_smoothed_sde_memory_efficient_atol_1e-06_rtol_0.0001_brownian_tolerance_1e-12_init_method_asymptotic_gaussian_use_same_initial_condition_for_all_trajectories_False.npy",
+      "bytes": 251008,
+      "sha256": "f91625305c6bc37ce72142dbb1fb4f6ab873976ed028800f774feff03cdd864d"
+    },
+    {
+      "path": "physical-diffusion-models/out/2026_07_08/problems/MNIST_generation/labels_[0, 1]_resolution_28_x_28/n_couplings_14_Temp_0.02_energy_fn_type_6th_order_duffing_coupling/added_gaussian_noise_std_0.01_key_seed_1_additional_rescaling_1/training_method_SM_at_kbT_minimal_memory_solve_opt_in_reverse_True_exp_time_pts_False_t_forward_5.0_n_timesteps_100_sigma_forward_1.0_lr_2e-05_to_0.002_epochs_100000_batch_512_window_1000_tol_0.001_to_0.001_patience_300_to_100_/opt_per_time_plots/final_states_non_smoothed_sde_memory_efficient_atol_1e-06_rtol_0.0001_brownian_tolerance_1e-12_init_method_asymptotic_gaussian_use_same_initial_condition_for_all_trajectories_False_reproduction_check.npy",
+      "bytes": 251008,
+      "sha256": "db1bbc1a93d834177a6b757b11452ee457d0f5cd7473d1a6aa557e663f520b8d"
+    },
+    {
+      "path": "physical-diffusion-models/out/2026_07_08/problems/MNIST_generation/labels_[0, 1]_resolution_28_x_28/n_couplings_14_Temp_0.02_energy_fn_type_6th_order_duffing_coupling/added_gaussian_noise_std_0.01_key_seed_1_additional_rescaling_1/training_method_SM_at_kbT_minimal_memory_solve_opt_in_reverse_True_exp_time_pts_False_t_forward_5.0_n_timesteps_100_sigma_forward_1.0_lr_2e-05_to_0.002_epochs_100000_batch_512_window_1000_tol_0.001_to_0.001_patience_300_to_100_/final_plots/parameter_evolution_over_time.png",
+      "bytes": 1464200,
+      "sha256": "3fc730914e20c53085ca4f2782d9eaf7918510fa735b508c7f103491f01b1a60"
+    },
+    {
+      "path": "physical-diffusion-models/out/2026_07_08/problems/MNIST_generation/labels_[0, 1]_resolution_28_x_28/n_couplings_14_Temp_0.02_energy_fn_type_6th_order_duffing_coupling/added_gaussian_noise_std_0.01_key_seed_1_additional_rescaling_1/training_method_SM_at_kbT_minimal_memory_solve_opt_in_reverse_True_exp_time_pts_False_t_forward_5.0_n_timesteps_100_sigma_forward_1.0_lr_2e-05_to_0.002_epochs_100000_batch_512_window_1000_tol_0.001_to_0.001_patience_300_to_100_/final_plots/samples_non_smoothed_sde_memory_efficient_atol_1e-06_rtol_0.0001_brownian_tolerance_1e-12_init_method_asymptotic_gaussian_use_same_initial_condition_for_all_trajectories_False.png",
+      "bytes": 402176,
+      "sha256": "6804d12249947507d1c2b273b4f07958da29d7dab8cf838cef4579c9d31f902a"
+    },
+    {
+      "path": "physical-diffusion-models/out/2026_07_08/problems/MNIST_generation/labels_[0, 1]_resolution_28_x_28/n_couplings_14_Temp_0.02_energy_fn_type_6th_order_duffing_coupling/added_gaussian_noise_std_0.01_key_seed_1_additional_rescaling_1/training_method_SM_at_kbT_minimal_memory_solve_opt_in_reverse_True_exp_time_pts_False_t_forward_5.0_n_timesteps_100_sigma_forward_1.0_lr_2e-05_to_0.002_epochs_100000_batch_512_window_1000_tol_0.001_to_0.001_patience_300_to_100_/final_plots/samples_non_smoothed_sde_memory_efficient_atol_1e-06_rtol_0.0001_brownian_tolerance_1e-12_init_method_asymptotic_gaussian_use_same_initial_condition_for_all_trajectories_False_clipped_-0.4096_to_2.8727.png",
+      "bytes": 375443,
+      "sha256": "0fd87ca44affb804434db876ce3903b914a0374f5d45b63089c8aaa27d6fe234"
+    },
+    {
+      "path": "physical-diffusion-models/data/MNIST/mnist_labels_[0, 1]_resolution_(28, 28)_balanced_True.npy",
+      "bytes": 37149184,
+      "sha256": "ec97bed746a5592486d51e7c4c567aed7569dd285ec9eac01c4662ca2523d98b"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj00_s0.00_autoscale.png",
+      "bytes": 4835,
+      "sha256": "b2b91cc722197b95e2b5ff983c99e48c6ac9243146aa7eea85d84ebdda3c46ef"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj00_s0.00_fixed.png",
+      "bytes": 3855,
+      "sha256": "20d4f15014536e926bf58e57efefb04672b8923b664e79456a30907000909777"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj00_s0.25_autoscale.png",
+      "bytes": 4785,
+      "sha256": "531cbff25d4c4da3de7b491ccda15217043cd103535c071a4284dc265ba4b9dc"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj00_s0.25_fixed.png",
+      "bytes": 3898,
+      "sha256": "07770682e81e641ce341348a3c0b3f17712eb27f9d18adcf2196f8c34ddf4612"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj00_s0.50_autoscale.png",
+      "bytes": 4811,
+      "sha256": "cadbe663a334738e2e1837c211ce102e67c7b22bb6367084843cd778bed21c23"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj00_s0.50_fixed.png",
+      "bytes": 3886,
+      "sha256": "d3cc3513386d1575fb54f91c4c627d8a527705022926fb0038e8ebd4daa87eb6"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj00_s0.75_autoscale.png",
+      "bytes": 4799,
+      "sha256": "c3f90b959a26cec52c859e1fbb07e56ab99ecb75992ba2f028e7897e55620f8e"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj00_s0.75_fixed.png",
+      "bytes": 3924,
+      "sha256": "f7cf4c7543d691f66e431a128b6539404ace58a3306a2584a23323aecce20620"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj00_s1.00_autoscale.png",
+      "bytes": 4825,
+      "sha256": "9fa1b248ffbdf58768022a5b532a5171ceb2cc51207bdb5c22e75de6164d8fc7"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj00_s1.00_fixed.png",
+      "bytes": 3891,
+      "sha256": "245f7cbaf551fa6233f4fd65912f3d3fbe1e4e834515f7730ae4403fbcb307f0"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj00_s1.25_autoscale.png",
+      "bytes": 4807,
+      "sha256": "395e1e9bf3f7e29cebdf380ce3492cb7fbf07c8ecd59feb1de94eb7c026df3f0"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj00_s1.25_fixed.png",
+      "bytes": 3904,
+      "sha256": "09794fd713b614ccf9c766c5b7d6c418c03ef8c2de5886a385882aaf017fce7b"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj00_s1.50_autoscale.png",
+      "bytes": 4823,
+      "sha256": "c89e5caeb4828da8166db5d6f74fe5658197ed79e27aead8760b3bc612d4f64e"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj00_s1.50_fixed.png",
+      "bytes": 3894,
+      "sha256": "4e954f330f6e4e558bee8cf44dc5adf300c5539186b99d038a26e31cbc0de4ba"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj00_s1.75_autoscale.png",
+      "bytes": 4792,
+      "sha256": "17d4636b3c24d7ff8b819494a7ac8750cd7c65257eb3a97ad417514c150cdbd8"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj00_s1.75_fixed.png",
+      "bytes": 3903,
+      "sha256": "428a838dac816019b5e66506ad94053506fe3b130afb5ffaa7fea02adc5e057b"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj00_s2.00_autoscale.png",
+      "bytes": 4785,
+      "sha256": "bf61ef8b5186ff672a5cd780c12ec038d586a75d16a9beea3a3706bd39857688"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj00_s2.00_fixed.png",
+      "bytes": 3965,
+      "sha256": "e65c792e53829e052d2eb6e23f1c27b6e835224d0ff3cd8ebfaa3dab4d6d1daa"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj00_s2.25_autoscale.png",
+      "bytes": 4761,
+      "sha256": "c635383a5a725422bf03f46282e020a41736f30f7c3e6fc12433f4688386d4fb"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj00_s2.25_fixed.png",
+      "bytes": 3947,
+      "sha256": "45383be0faf8b7f579eb6cc2634298db5271a471c495058c514ce1c0a3b319da"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj00_s2.50_autoscale.png",
+      "bytes": 4770,
+      "sha256": "aac3b4bdaa659ecf75f6a706a90ddb3f6d5ae6cec84e14bb82ef69b1efb89df7"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj00_s2.50_fixed.png",
+      "bytes": 3947,
+      "sha256": "98f1ad85218480d1bb4278677706e5a92103b6ebb3266bfd4966853d0b7684dc"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj00_s2.75_autoscale.png",
+      "bytes": 4592,
+      "sha256": "286baf489a0fb6e76c761b9f951ccc476a04d64f1e2abddf5fe42ec6b606325b"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj00_s2.75_fixed.png",
+      "bytes": 3932,
+      "sha256": "99b68702154e8050d283e4be211b4e59bb2427ded5ffab9a92466520797269f2"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj00_s3.00_autoscale.png",
+      "bytes": 4563,
+      "sha256": "9da7b9687b81c65e9cb4fcd316ebab6f8eeaf20c1610f07c3650f2743b8830f7"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj00_s3.00_fixed.png",
+      "bytes": 3983,
+      "sha256": "8275cf3db4763466e9aaecb2eba19f1a8c33c5764af7d1d9f19e19b47dbfa5d4"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj00_s3.25_autoscale.png",
+      "bytes": 4468,
+      "sha256": "6e2804378d52bf29856d26ef56222d18a247b10e58eabb9c36ab59f1153e9fd5"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj00_s3.25_fixed.png",
+      "bytes": 3969,
+      "sha256": "4eba04d4c0aa28c62ea5537904da20c048da57b0c0078ddcbbb74d4b7b413f0e"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj00_s3.50_autoscale.png",
+      "bytes": 4522,
+      "sha256": "a730529450bce514c5d311f88984a3b31ff7368c8af872f22283f768592a2176"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj00_s3.50_fixed.png",
+      "bytes": 4005,
+      "sha256": "c8eb03c3a7c1ea0eec48407b29074a8287c7e953e413707194e8b9e4d4c0ff71"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj00_s3.75_autoscale.png",
+      "bytes": 4473,
+      "sha256": "71dff40717c8353b79195af4ce675f3636932852d7756be4660c24c0bfb4db68"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj00_s3.75_fixed.png",
+      "bytes": 3958,
+      "sha256": "ef88d97f86b98618a0d2bd11bf22375f59bf80b76424f77ddf66157973bbd41f"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj00_s4.00_autoscale.png",
+      "bytes": 4386,
+      "sha256": "a4c881676c0f3608cc47d051487100682152bfe515d03909cb682ed7614049da"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj00_s4.00_fixed.png",
+      "bytes": 3979,
+      "sha256": "5d81ddf84d8d4f273eb683ba7b38100b1c4b6cdeacc19a6aad3e3e717e387323"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj00_s4.25_autoscale.png",
+      "bytes": 4345,
+      "sha256": "088295c5d4b293ab2f6b01a9522e88fc7ff0f3131d24587d6159b9ffd2891908"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj00_s4.25_fixed.png",
+      "bytes": 4021,
+      "sha256": "3cfb04edee136d2008294730f9ee0c64e3a8813d172cbaf117adf568c3806d36"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj00_s4.50_autoscale.png",
+      "bytes": 4182,
+      "sha256": "15d209ba85c7fe5e52c69dece21e52a858781198a95ecef5f9581bdcf0a3fb33"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj00_s4.50_fixed.png",
+      "bytes": 4022,
+      "sha256": "0b049789021b2cce2610b95bec76e9dc9063815c96f7fcd3f9070abba24aec09"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj00_s4.75_autoscale.png",
+      "bytes": 4037,
+      "sha256": "e4fcd851b0412bb3730a4d52f59c423d76b09b9836d88a77faf42c8fe396a5fe"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj00_s4.75_fixed.png",
+      "bytes": 3887,
+      "sha256": "0dff9c41af96c489343c5ca5a91387a624f95c9ebb2fef78285f95bb70d78bae"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj00_s5.00_autoscale.png",
+      "bytes": 3623,
+      "sha256": "28155ed2fa2d2fa38664e29de43381eac66e216c73c6a4f7b0dac841252da8c2"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj00_s5.00_fixed.png",
+      "bytes": 3623,
+      "sha256": "28155ed2fa2d2fa38664e29de43381eac66e216c73c6a4f7b0dac841252da8c2"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj04_s0.00_autoscale.png",
+      "bytes": 4806,
+      "sha256": "36acc28f9040931747bda9c99de17c7b4146e15a5e24192b4c256ebd37c3ea8d"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj04_s0.00_fixed.png",
+      "bytes": 3886,
+      "sha256": "36be6684bf3f0a0ad69894882c4779c82efd43ee00bab2c61b38d80070bf63e7"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj04_s0.25_autoscale.png",
+      "bytes": 4837,
+      "sha256": "00edc9a387ac84a7f7a3b7536d1ab9d6f17ed9139b3e167b3425399fb92d1e3e"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj04_s0.25_fixed.png",
+      "bytes": 3928,
+      "sha256": "e31d2dbcf23d0beb83c0ad6f9b561d0256b90ceff1535dec9c59a6c371e6ad71"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj04_s0.50_autoscale.png",
+      "bytes": 4838,
+      "sha256": "99ae557b420482543f9732d03ab84538a7c3657aab6e911f5d315d9ca0521aad"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj04_s0.50_fixed.png",
+      "bytes": 3892,
+      "sha256": "261d90028f3e29201c34d84ef1e0a5fd5d2e050262d4de6a3d337ee41314c82c"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj04_s0.75_autoscale.png",
+      "bytes": 4814,
+      "sha256": "38c7bb7a24c5309dc121d1dd933d33817b69f43c33e4261e6f0e91fde4c174df"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj04_s0.75_fixed.png",
+      "bytes": 3934,
+      "sha256": "1303cc1a7a8f7f30978c168104e1d30fd4f08527f57176f6722077b4cdf9b553"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj04_s1.00_autoscale.png",
+      "bytes": 4794,
+      "sha256": "6b5535d130ceb618ccd6b7543de7c8fe8196b91c5fcff20eb5faf60a1802c2d4"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj04_s1.00_fixed.png",
+      "bytes": 3894,
+      "sha256": "153a09672d9ea8cc323063fb375cade08a3e8349fa192c637d72f52631d4ca12"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj04_s1.25_autoscale.png",
+      "bytes": 4841,
+      "sha256": "8cea08e3e0861898c9af8bed74e8e2f4d58bcba691a3379f8ff6927c4d118273"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj04_s1.25_fixed.png",
+      "bytes": 3913,
+      "sha256": "112e18e3c069815ed968a658b9ad5ff7796159140758b2426962fe5add6f0e28"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj04_s1.50_autoscale.png",
+      "bytes": 4750,
+      "sha256": "9e448868343126540a5030d6005b852f50fee9ab6b8ea1e34862bbdca5d92e2b"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj04_s1.50_fixed.png",
+      "bytes": 3859,
+      "sha256": "e6f2b94c738c9064b616c287b6cfdd8cca64ee7e313173a651a8ada7372feca2"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj04_s1.75_autoscale.png",
+      "bytes": 4815,
+      "sha256": "8d630e730eec07bb5c142fbcc043895eb575e282033fb5e049fc4013950d7a62"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj04_s1.75_fixed.png",
+      "bytes": 3851,
+      "sha256": "d48bad26a4b6dfd3afb40b5c56c56e33371402870e0b0336021adcc000bb56ba"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj04_s2.00_autoscale.png",
+      "bytes": 4775,
+      "sha256": "6710b7600a191378892e89ef2160ce5a02e4194daaf78bae1f73b189b731e9ef"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj04_s2.00_fixed.png",
+      "bytes": 3885,
+      "sha256": "1e1afbf10074f771680769017545c2bedd4d84fcb401db8bd655b3c8b69f985d"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj04_s2.25_autoscale.png",
+      "bytes": 4759,
+      "sha256": "c747424a2a9fe9fb88db33835265e74ec135bb07cbf59dde8971cb251761045a"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj04_s2.25_fixed.png",
+      "bytes": 3907,
+      "sha256": "063f39cd50cf35aecf3042044309ae17f2243fd75677d60ecf224a8a733a0935"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj04_s2.50_autoscale.png",
+      "bytes": 4840,
+      "sha256": "c750be0991b91c3cb11724b95e0cb57b37c2feb9c9958da98cfc9bb69ca821e5"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj04_s2.50_fixed.png",
+      "bytes": 3955,
+      "sha256": "f0cda4434cdbfb51b1662b414e31bc81de56ceea47c77cab34b21556625b4c65"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj04_s2.75_autoscale.png",
+      "bytes": 4714,
+      "sha256": "e7c07541d0346a0655a8c9548d5ac939b894194a221eab652f261d2c52b8f8a8"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj04_s2.75_fixed.png",
+      "bytes": 3914,
+      "sha256": "7516d84c324504fe6d52af54776b6028085c710f34f3eb230bf2140e30248f21"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj04_s3.00_autoscale.png",
+      "bytes": 4698,
+      "sha256": "142af285ec93e41d834284a44ef6ba12688ede38b8cc8d71b4010cfa901ccdc0"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj04_s3.00_fixed.png",
+      "bytes": 3917,
+      "sha256": "6fe1b9cdbfe866271ec468360ac24e9b5b2d7bb4f5b906dc02ded6d2389f8465"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj04_s3.25_autoscale.png",
+      "bytes": 4680,
+      "sha256": "0551bc8cab5eb6cbd61bc38fab6f5e1b90544b9eb4eaffc0e9a9517509e9eacf"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj04_s3.25_fixed.png",
+      "bytes": 4000,
+      "sha256": "3887a8dd10c85df4c412c223f0284f8bdcc2b2bf467c9ffcb740e9d99eb13325"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj04_s3.50_autoscale.png",
+      "bytes": 4615,
+      "sha256": "b743f99b328f9d07d3f7803755a87f20bb691a69f3f3a49ee0ed5168af7afb88"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj04_s3.50_fixed.png",
+      "bytes": 3971,
+      "sha256": "765372f10c2a7165d786082881cbe54684a9218e442470f2b80b6ebdc534f669"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj04_s3.75_autoscale.png",
+      "bytes": 4557,
+      "sha256": "0646c137fdbe70e1ae31a65cf59c6d563538f22d283eb4f387079eb19fbef7f8"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj04_s3.75_fixed.png",
+      "bytes": 4029,
+      "sha256": "850a19f385fcdc1119e307f4629a63ac27427ce9ab942adbefa95bf1c6dd691e"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj04_s4.00_autoscale.png",
+      "bytes": 4509,
+      "sha256": "954710076d733e622b0a32f78f9cbe8fdaddba7ba67ccf0998f1d1130e2fbc47"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj04_s4.00_fixed.png",
+      "bytes": 4083,
+      "sha256": "bdc720180ed7881a4290a43dd96f4e36e777434a0d395f87975808df2ffdf9fe"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj04_s4.25_autoscale.png",
+      "bytes": 4370,
+      "sha256": "f75f70e18c0b4c134aac215c6fa08acaa9ea106d930ad74a9b2c461129e1ad93"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj04_s4.25_fixed.png",
+      "bytes": 4106,
+      "sha256": "1d3fcd8b64f293435e5263c085ac8b4e6d50422792388929804b05ee42bef9d1"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj04_s4.50_autoscale.png",
+      "bytes": 4189,
+      "sha256": "017d32d49d1feff9dc7124134c93e4e5e6cd4ddc0c1528f5b83489a3f1fef624"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj04_s4.50_fixed.png",
+      "bytes": 4056,
+      "sha256": "659b3fb5c1d26a0523833ee0640906a2339596904a86fa5879ca6cde507935b7"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj04_s4.75_autoscale.png",
+      "bytes": 3911,
+      "sha256": "3419b8acac2bf3e26cb7d0a66c9ea80b357137fa0d142c0267b106d967026e1e"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj04_s4.75_fixed.png",
+      "bytes": 3874,
+      "sha256": "d9341490def83761658752e0210cdfb3808485750660eb5e16466807ed5a9d19"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj04_s5.00_autoscale.png",
+      "bytes": 2905,
+      "sha256": "399c3665ee53186b662aff7b526b7e92021211eef233e5738b382ef30ff47fc7"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/frame_traj04_s5.00_fixed.png",
+      "bytes": 2905,
+      "sha256": "399c3665ee53186b662aff7b526b7e92021211eef233e5738b382ef30ff47fc7"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/overview_fig4b_trajectories_0-19_autoscale.png",
+      "bytes": 710570,
+      "sha256": "2038649fa65091f5001ea82f92d58cc38da7540277dbd95a121a4f11247f0deb"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/overview_fig4b_trajectories_0-19_fixed.png",
+      "bytes": 535829,
+      "sha256": "d681b99cad0e6ea696144a3b259d1e1b6b9f1eefb55616ed83bcbd8369dd9dfc"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/reverse_times_s.npy",
+      "bytes": 4136,
+      "sha256": "52333fd879e68db5fbe5289243fb167c724983ac8268ac5d1fe20492f9a5de84"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/summary.json",
+      "bytes": 4271,
+      "sha256": "943dec223286a2d2643a6caa1aa765318754cf5e4da8a9fa563fe597f01dcfee"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/traj00_dense_every0.25_autoscale.png",
+      "bytes": 106539,
+      "sha256": "b07d5efc9ca2385f9b423a59d2f2a3ef1ebc55f4d88ec8934559e469f8312fc1"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/traj00_dense_every0.25_fixed.png",
+      "bytes": 93193,
+      "sha256": "e65704281ffe3929eb980631df01da4df31c65d53b280d31f239ad7e833858c0"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/traj00_five_frames_autoscale.png",
+      "bytes": 39964,
+      "sha256": "2c619076e033217b1f3bd48e84bfb7de07b99c1212c4f8ea09f3a7ab25f78c21"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/traj00_five_frames_fixed.png",
+      "bytes": 37573,
+      "sha256": "4cf6657e6254733fe89917be5e6aa85c2d48ad3712a682ef4c4fabdb00aae3fb"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/traj04_dense_every0.25_autoscale.png",
+      "bytes": 106365,
+      "sha256": "5b66944a98c89ccdfd88b5a91ae4c30272764e984af919174c430492e8b4f895"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/traj04_dense_every0.25_fixed.png",
+      "bytes": 91850,
+      "sha256": "648565e446f06553a4492b037b72d7cb75a58bc9c72b7ae29645784071c72cc7"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/traj04_five_frames_autoscale.png",
+      "bytes": 39147,
+      "sha256": "15a11d65fb33c572857957e383a168760fd2d054bc7f7d166df23b2dd7e0859d"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/traj04_five_frames_fixed.png",
+      "bytes": 36626,
+      "sha256": "ff6279d8af59e60479ee7ab04178c1a2eff73581d9f20fc5058463733ad98ca0"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/trajectories_all40_float32.npy",
+      "bytes": 62845568,
+      "sha256": "aed439dfa6605d55220c29e6bce7ff529d6c409a67800affe6e99095031f7c78"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/trajectory_00_float64.npy",
+      "bytes": 3142400,
+      "sha256": "9436f34398acefebf8094f9575bc78eb77781d632d51368782076bccb76843f6"
+    },
+    {
+      "path": "physical-diffusion-models/paper_figures/fig1_denoising_trajectory/out/4263277/trajectory_04_float64.npy",
+      "bytes": 3142400,
+      "sha256": "dcb5d57c6a66f223353530a68f9f9013c8966d8f24c69b7471e588977d3dab22"
+    }
+  ],
+  "chunks": [
+    {
+      "path": "archive/paper-artifacts.tar.gz.part000",
+      "bytes": 50331648,
+      "sha256": "9dfbfdb5e143097d836836f5ec9c9a096c67633d9b1ca6c2d62471766acbb733"
+    },
+    {
+      "path": "archive/paper-artifacts.tar.gz.part001",
+      "bytes": 50331648,
+      "sha256": "cba4e837522331de0385a275812fd3c626ce6a070533f710d823f5eea5a087c9"
+    },
+    {
+      "path": "archive/paper-artifacts.tar.gz.part002",
+      "bytes": 50331648,
+      "sha256": "69017bab69e1a2af35e2bbdc475de0bfde60b3e1c8d56acaf8a6879fdb7812a1"
+    },
+    {
+      "path": "archive/paper-artifacts.tar.gz.part003",
+      "bytes": 50331648,
+      "sha256": "fdf499d4271347a1c46b3377db5dd99bcc7c36c60ef7b9cdb9dbf8a4d35c0a02"
+    },
+    {
+      "path": "archive/paper-artifacts.tar.gz.part004",
+      "bytes": 50331648,
+      "sha256": "c430b038841fddcafc3c924f430b16d9c15afa7145ffd78a9c3fa651946f017a"
+    },
+    {
+      "path": "archive/paper-artifacts.tar.gz.part005",
+      "bytes": 50331648,
+      "sha256": "04360be6eff0fa62b7d810fb2a2149097b421272c8d8f5fccd64f024d76b1277"
+    },
+    {
+      "path": "archive/paper-artifacts.tar.gz.part006",
+      "bytes": 50331648,
+      "sha256": "0dd8aedc4b294ad6e3ed79dc397cf9507ff2c8d5d19d1b98b3f37d6d73db8655"
+    },
+    {
+      "path": "archive/paper-artifacts.tar.gz.part007",
+      "bytes": 50331648,
+      "sha256": "ae41af28a15aa7d3226ca3013974ef57da73ff7bdb142a25dcba4bd9109fd7f2"
+    },
+    {
+      "path": "archive/paper-artifacts.tar.gz.part008",
+      "bytes": 50331648,
+      "sha256": "c288f4f7aa97132a7a196e2853daef5e0b2b8ea4ba138da00b8f38d511f2d5c7"
+    },
+    {
+      "path": "archive/paper-artifacts.tar.gz.part009",
+      "bytes": 36347148,
+      "sha256": "80a52b7bbbc3d2fc6ea0e3a12dc0ce05369f3e0a5052bc35cdc5f812060cfb80"
+    }
+  ]
+}
